@@ -66,6 +66,9 @@
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-sans);
+    /* 한글을 단어 중간에서 줄바꿈하지 않는다. 주소·CID처럼 긴 문자열은 넘칠 때만 끊는다 */
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
 
   /*
@@ -88,6 +91,11 @@
     outline: 2px solid var(--overprint);
     outline-offset: 2px;
   }
+}
+
+/* 리소 인쇄의 판 어긋남: 잉크 글자 뒤로 핑크 판이 살짝 비껴 찍힌 모양. 홈 제목 한 곳에만 쓴다 */
+@utility misregister {
+  text-shadow: 0.05em 0.04em 0 var(--pink);
 }
 
 @media (prefers-reduced-motion: reduce) {

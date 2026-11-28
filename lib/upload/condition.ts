@@ -8,6 +8,7 @@ import "server-only";
  * tokenId·seller·createdAt은 서명 확인을 통과한 값과 서버 시각으로 서버가 채운다.
  */
 import { cidFromIpfsUri } from "@/lib/domain/conditionRecord";
+import { parseTokenImage } from "@/lib/domain/metadata";
 import { isPrimarySale } from "@/lib/domain/policy";
 import type { Token } from "@/lib/domain/types";
 import {
@@ -95,7 +96,6 @@ async function representativeImages(tokenURI: string): Promise<string[]> {
     if (error.kind === "format") return [];
     throw new UploadError(502, `NFT 메타데이터를 읽지 못해 상태 기록을 만들지 못했습니다. 잠시 후 다시 시도하세요. (${error.message})`);
   }
-  const image = (metadata as { image?: unknown } | null)?.image;
-  const imageCid = typeof image === "string" ? cidFromIpfsUri(image) : null;
+  const imageCid = parseTokenImage(metadata);
   return imageCid ? [imageCid] : [];
 }

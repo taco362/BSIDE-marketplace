@@ -68,7 +68,7 @@ b-side/
 │  ├─ account/                    # AccountLabel (활동명·인증 표시·축약/전체 주소, D7)
 │  ├─ wallet/                     # ConnectButton (연결·네트워크 전환), NetworkGuard (거래 기능에서만 연결·네트워크 요구), RoleGate (권한 화면 표시, 6.5)
 │  ├─ listing/                    # ListingStatusBadge, ListingTitle (상품 이름 제목, 목록 카드·분쟁 목록)
-│  ├─ token/                      # TokenSummary, PolicyBadge
+│  ├─ token/                      # TokenSummary, PolicyBadge, PolicySticker (목록 카드 정책 스티커), TokenCover (대표 이미지)
 │  ├─ tx/                         # TxStatus (서명 대기·처리 중·블록 포함 대기·성공·실패 표시), TxButton (입력 없는 단일 동작 버튼)
 │  ├─ upload/                     # PhotoPicker (사진 선택·미리보기, 6.3)
 │  ├─ dispute/                    # DisputeRecordView (분쟁 사유 기록 표시, 6.8)
@@ -97,7 +97,7 @@ b-side/
 │  │  ├─ conditionRecord.ts       # 상태 기록 형식 확인, 거래와 어긋남 경고 (6.6)
 │  │  ├─ conditionHistory.ts      # 이전 완료 거래 기록과의 모순 경고 (6.7, A1)
 │  │  ├─ ai.ts                    # AI 사진 크기·요청 크기 상한 (6.7, A2)
-│  │  ├─ metadata.ts              # NFT 메타데이터에서 상품 이름 읽기 (6.1)
+│  │  ├─ metadata.ts              # NFT 메타데이터에서 상품 이름·대표 이미지 CID 읽기 (6.1)
 │  │  ├─ dispute.ts               # 분쟁 사유 목록·입력 확인·기록 형식 확인·Pinata 꼬리표 값 (6.8)
 │  │  └─ historyFacts.ts          # AI 이력 요약에 넘길 사실 목록 계산 (6.7, A3)
 │  ├─ data/                       # 읽기 전용
@@ -111,7 +111,7 @@ b-side/
 │  │  ├─ chain/artists.ts         # ArtistRegistered 이벤트로 등록된 아티스트 목록 (server-only)
 │  │  ├─ chain/logs.ts            # 이벤트 로그 구간 나누어 조회 (server-only)
 │  │  ├─ ipfs/conditionRecords.ts # 상태 기록 조회 (server-only, 6.6)
-│  │  ├─ ipfs/tokenMetadata.ts    # 상품 이름 조회 (server-only, 6.1 판매 목록 카드)
+│  │  ├─ ipfs/tokenMetadata.ts    # 상품 이름·대표 이미지 조회 (server-only, 6.1 판매 목록 카드)
 │  │  ├─ ipfs/disputeRecords.ts   # 분쟁 사유 기록 조회: Pinata 꼬리표 검색 → 게이트웨이 (server-only, 6.8)
 │  │  └─ index.ts                 # getMarketReader(): chainReader 반환 (구현체 선택 로직 없음)
 │  ├─ tx/                         # 쓰기 전용 (client), 컨트랙트별로 분리
@@ -197,7 +197,9 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 - 상품 사진과 상태 사진에는 필터·듀오톤 등 색 효과를 넣지 않는다. 구매자가 실제 상태를 판단하는 근거이기 때문이다.
 - 거래 상태는 색만으로 구분하지 않고 글자를 함께 표시한다.
 - 기존 화면이 쓰는 `zinc-*` 단계는 `globals.css`에서 잉크빛 중성색으로 바꿔 두었다(밝기 순서 유지). 화면을 다듬는 단계에서 의미 토큰으로 옮긴다.
-- 키보드 초점 표시(`:focus-visible`)와 동작 줄이기 설정(`prefers-reduced-motion`)은 전역에서 처리한다.
+- 키보드 초점 표시(`:focus-visible`)와 동작 줄이기 설정(`prefers-reduced-motion`)은 전역에서 처리한다. 한글은 단어 중간에서 줄바꿈하지 않는다(`word-break: keep-all`).
+- 판 어긋남 효과(`misregister`, 잉크 글자 뒤 핑크 그림자)는 홈 제목 한 곳에만 쓴다.
+- 판매 목록 카드: 대표 이미지를 음반 재킷처럼 정사각형으로 두고, 오른쪽 위에 정책 스티커(정가 보호 = 잉크 면, 창작자 상생 = 핑크 면, 자유 거래 = 잉크 테두리)를 붙인다. 카드 상자·그림자 없이 이미지 테두리만 둔다. 다른 화면의 정책 표시는 기존 `PolicyBadge`를 쓴다.
 
 ## 4. 스마트 컨트랙트 설계
 
@@ -482,6 +484,7 @@ seed 인자 (환경 변수): `METADATA_URI`(필수, `ipfs://<CID>`), `CONDITION_
 | NFT별 거래 이력 | 해당 `tokenId` 이벤트 로그로 타임라인 구성 (블록 시각, 트랜잭션 해시) |
 
 - 판매 목록 카드의 제목은 NFT 메타데이터의 상품 이름(`name`)이다 (2026-11-28 사용자 결정. 토큰·거래 번호는 카드에서 빼고 거래 상세·토큰 페이지에만 표시한다). `lib/data/ipfs/tokenMetadata.ts`의 `getTokenName(tokenURI)`가 `ipfs://<CID>`일 때만 게이트웨이에서 읽고(6.6과 같은 원칙), `parseTokenName`(`lib/domain/metadata.ts`)이 공백을 정리하고 100자로 제한한다. 페이지는 기다리지 않고 Promise를 넘기고, 카드마다 `<Suspense>`로 따로 표시한다. 이름이 없거나 읽지 못하면 "NFT #n"으로 표시한다. 아티스트·판매자 표시는 그대로 둔다(재판매 카드에서도 창작자를 보여 주기 위함).
+- 카드에는 메타데이터의 대표 이미지(`image`)도 정사각형으로 보인다 (2026-11-28 사용자 결정). `getTokenImage(tokenURI)`가 이름과 같은 메타데이터 읽기 결과(`cache`)를 쓰고, `parseTokenImage`가 `ipfs://<CID>` 형식일 때만 CID를 돌려준다(http 주소 등은 표시하지 않음). 이미지가 없거나 읽지 못하면 "대표 이미지 없음"을 표시한다. 최초 판매 상태 기록 작성(`lib/upload/condition.ts`)도 같은 함수로 대표 이미지를 찾는다.
 - 현재 상태는 항상 `getListings`의 `status`로 판단한다. 이벤트는 이력 표시에만 사용한다.
 - 무료 RPC는 `eth_getLogs`로 한 번에 조회할 수 있는 블록 범위가 제한된다. 이벤트는 배포 블록부터 구간을 나누어 조회한다. 조회에 실패하면 Listing에 저장된 `listedAt`, `lockedAt`, `closedAt`으로 이력을 대신 표시한다.
 - 전체를 훑는 방식은 거래 수에 비례해 느려진다. MVP 규모(수십~수백 건)에서는 충분하며, 규모가 커지면 PostgreSQL로 전환한다.

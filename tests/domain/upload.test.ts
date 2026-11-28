@@ -1,7 +1,7 @@
 /** 업로드 입력 확인과 서명 문장 (D11·D12·D13·D15) */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseTokenName } from "@/lib/domain/metadata";
+import { parseTokenImage, parseTokenName } from "@/lib/domain/metadata";
 import {
   MAX_IMAGE_BYTES,
   buildUploadMessage,
@@ -96,6 +96,11 @@ describe("발행 메타데이터 입력 (D13)", () => {
     assert.equal(parseTokenName({ name: "  201\n LP " }), "201 LP");
     assert.equal(parseTokenName({ name: "a".repeat(150) }), "a".repeat(100) + "…");
     for (const value of [null, [], "LP", { name: "" }, { name: 3 }, {}]) assert.equal(parseTokenName(value), null);
+  });
+  it("메타데이터에서 대표 이미지 CID 읽기 (ipfs:// 형식만)", () => {
+    assert.equal(parseTokenImage({ image: "ipfs://" + CID_A }), CID_A);
+    for (const value of [null, [], {}, { image: CID_A }, { image: "https://example.com/a.png" }, { image: "ipfs://bafy" }, { image: 3 }])
+      assert.equal(parseTokenImage(value), null);
   });
 });
 
