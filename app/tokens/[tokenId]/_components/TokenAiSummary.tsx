@@ -32,10 +32,10 @@ export function TokenAiSummary({ tokenId }: { tokenId: number }) {
   return (
     <div className="flex max-w-xl flex-col gap-2">
       {state.phase === "done" ? (
-        <div className="flex flex-col gap-1.5 rounded-lg border border-violet-200 bg-violet-50/50 p-3 dark:border-violet-900 dark:bg-violet-950/30">
+        <div className="notice-ai flex flex-col gap-1.5">
           <p className="whitespace-pre-wrap text-sm leading-relaxed">{state.summary}</p>
           {state.ai && (
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-ink-soft">
               ✨ AI(Google Gemini)가 아래 거래 기록으로 작성한 참고용 요약입니다. 가격·횟수·경고는 아래 기록이 기준입니다.
             </p>
           )}
@@ -45,13 +45,13 @@ export function TokenAiSummary({ tokenId }: { tokenId: number }) {
           type="button"
           onClick={onClick}
           disabled={state.phase === "loading"}
-          className="self-start rounded-lg border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900"
+          className="btn-secondary self-start"
         >
           {state.phase === "loading" ? "AI 요약 작성 중…" : "✨ AI 요약 보기"}
         </button>
       )}
       {state.phase === "error" && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {state.message}
         </p>
       )}

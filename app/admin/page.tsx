@@ -9,8 +9,8 @@ import { RegisterArtistForm } from "./_components/RegisterArtistForm";
 export default function AdminPage() {
   return (
     <main className="flex flex-col gap-8">
-      <h1 className="text-2xl font-semibold">관리자</h1>
-      <Suspense fallback={<p className="text-sm text-zinc-500">불러오는 중…</p>}>
+      <h1 className="text-3xl sm:text-4xl">관리자</h1>
+      <Suspense fallback={<p className="text-sm text-ink-soft">불러오는 중…</p>}>
         <AdminContent />
       </Suspense>
     </main>
@@ -32,7 +32,7 @@ async function AdminContent() {
       <div className="flex flex-col gap-8">
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">분쟁 중재 {disputes.length > 0 && `(${disputes.length}건)`}</h2>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-ink-soft">
             구매자 환불 또는 판매자 정산 중 하나만 선택할 수 있습니다. 처리하기 전에 거래 상세에서 상품 상태 기록을 확인하세요.
           </p>
           <DisputeTable disputes={disputes} accounts={accounts} />

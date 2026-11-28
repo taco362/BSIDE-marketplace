@@ -12,8 +12,8 @@ import { WithdrawPanel } from "./_components/WithdrawPanel";
 export default function MyPage({ searchParams }: PageProps<"/my">) {
   return (
     <main className="flex flex-col gap-8">
-      <h1 className="text-2xl font-semibold">내 거래</h1>
-      <Suspense fallback={<p className="text-sm text-zinc-500">불러오는 중…</p>}>
+      <h1 className="text-3xl sm:text-4xl">내 거래</h1>
+      <Suspense fallback={<p className="text-sm text-ink-soft">불러오는 중…</p>}>
         <MyContent searchParams={searchParams} />
       </Suspense>
     </main>

@@ -20,7 +20,7 @@ export async function ConditionRecordView({
 }) {
   const r = await result;
   const source = (
-    <p className="text-xs text-zinc-500">
+    <p className="text-xs text-ink-soft">
       원본 기록 <IpfsLink uri={cid} />
     </p>
   );
@@ -28,7 +28,7 @@ export async function ConditionRecordView({
   if (r.status !== "ok") {
     return (
       <Box>
-        <p className="text-sm text-amber-700 dark:text-amber-400">
+        <p className="text-sm text-danger">
           {r.status === "unavailable"
             ? "IPFS에서 상태 기록을 불러오지 못했습니다. 잠시 후 새로고침하세요."
             : "상태 기록 형식을 읽을 수 없습니다. 화면을 거치지 않고 등록된 기록일 수 있습니다."}
@@ -44,7 +44,7 @@ export async function ConditionRecordView({
   return (
     <Box>
       {warnings.length > 0 && (
-        <ul className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+        <ul className="notice-warn">
           {warnings.map((w) => (
             <li key={w}>⚠ {w}</li>
           ))}
@@ -60,7 +60,7 @@ export async function ConditionRecordView({
         <>
           {record.aiAssisted && (
             <p
-              className="self-start rounded-full bg-violet-50 px-2 py-0.5 text-xs text-violet-700 dark:bg-violet-950 dark:text-violet-300"
+              className="self-start rounded-full border border-overprint px-2 py-0.5 text-xs text-overprint"
               title="판매자가 AI 초안을 받아 확인·수정해 작성했다고 표시한 기록입니다 (판매자 표시)."
             >
               ✨ AI 초안 활용
@@ -89,7 +89,7 @@ export async function ConditionRecordView({
                   src={ipfsToUrl(image)}
                   alt={`상품 사진 ${i + 1}`}
                   loading="lazy"
-                  className="h-24 w-24 rounded-lg border border-zinc-200 bg-zinc-100 object-cover dark:border-zinc-800 dark:bg-zinc-900"
+                  className="h-24 w-24 rounded-md border border-zinc-200 bg-zinc-100 object-cover dark:border-zinc-800 dark:bg-zinc-900"
                 />
               </a>
             </li>
@@ -97,7 +97,7 @@ export async function ConditionRecordView({
         </ul>
       )}
 
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-ink-soft">
         작성 {formatCreatedAt(record.createdAt)}
         {record.type === "primary" && (
           <>
@@ -115,21 +115,21 @@ export async function ConditionRecordView({
 export function ConditionRecordFallback() {
   return (
     <Box>
-      <p className="text-sm text-zinc-500">상태 기록 불러오는 중…</p>
+      <p className="text-sm text-ink-soft">상태 기록 불러오는 중…</p>
     </Box>
   );
 }
 
 function Box({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">{children}</div>
+    <div className="flex flex-col gap-2 rounded-md border border-zinc-200 p-3 dark:border-zinc-800">{children}</div>
   );
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="text-zinc-500">{label}</dt>
+      <dt className="text-ink-soft">{label}</dt>
       <dd>{children}</dd>
     </>
   );

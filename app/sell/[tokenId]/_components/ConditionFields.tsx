@@ -39,7 +39,7 @@ export function ConditionFields({
             </label>
           ))}
         </div>
-        {sealedError && <p className="text-xs text-red-600">{sealedError}</p>}
+        {sealedError && <p className="text-xs text-danger">{sealedError}</p>}
       </fieldset>
 
       <FormField label="사용 상태" htmlFor="condition-text" hint="예: 1회 청음, 자켓 모서리 약간 눌림 없음" error={error}>

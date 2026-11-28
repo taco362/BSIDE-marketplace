@@ -40,13 +40,13 @@ export function TokenSummary({
       <DetailItem label="재판매 정책">
         <span className="flex flex-wrap items-center gap-2">
           <PolicyBadge policy={token.policy} policyBps={token.policyBps} />
-          <span className="text-zinc-600 dark:text-zinc-400">{describePolicy(token.policy, token.policyBps)}</span>
+          <span className="text-ink-soft">{describePolicy(token.policy, token.policyBps)}</span>
         </span>
       </DetailItem>
       {cap !== null && (
         <DetailItem label="재판매 상한 가격">
           {formatEth(cap)}{" "}
-          <span className="text-zinc-500">(최초 판매가 × {formatBps(token.policyBps)}, 안내용 · 최종 검증은 컨트랙트)</span>
+          <span className="text-ink-soft">(최초 판매가 × {formatBps(token.policyBps)}, 안내용 · 최종 검증은 컨트랙트)</span>
         </DetailItem>
       )}
       {primarySale && <DetailItem label="최초 판매">{PRIMARY_SALE_LABELS[primarySale]}</DetailItem>}

@@ -143,7 +143,7 @@ function Form() {
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">대표 이미지</span>
         <PhotoPicker id="metadata-image" value={photos} onChange={setPhotos} max={1} disabled={tx.busy} />
-        {submitted && errors.image && <p className="text-xs text-red-600">{errors.image}</p>}
+        {submitted && errors.image && <p className="text-xs text-danger">{errors.image}</p>}
       </div>
 
       <FormField
@@ -177,7 +177,7 @@ function Form() {
             />
             <span>
               <span className="font-medium">{POLICY_LABELS[p]}</span>
-              <span className="block text-xs text-zinc-500">{POLICY_HINTS[p]}</span>
+              <span className="block text-xs text-ink-soft">{POLICY_HINTS[p]}</span>
             </span>
           </label>
         ))}
@@ -202,7 +202,7 @@ function Form() {
         </FormField>
       )}
 
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-ink-soft">
         이름·설명·이미지는 NFT 메타데이터로 IPFS에 올라가며 발행 후 바꿀 수 없습니다. MetaMask 요청은 2번입니다 (업로드 확인
         서명, NFT 발행).
       </p>

@@ -52,7 +52,7 @@ export function SellForm({
 
   if (listingId !== null && token.inEscrow) {
     return (
-      <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
+      <p role="status" className="text-sm text-ok">
         판매 등록을 완료했습니다.{" "}
         <Link href={`/listings/${listingId}`} className="underline underline-offset-2">
           거래 #{listingId} 보기
@@ -180,7 +180,7 @@ function Form({
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">판매 가격</span>
           <p className="text-lg font-semibold">{formatEth(rule.price)}</p>
-          <p className="text-xs text-zinc-500">최초 판매는 발행 시 정한 최초 판매가로 고정됩니다 (D1).</p>
+          <p className="text-xs text-ink-soft">최초 판매는 발행 시 정한 최초 판매가로 고정됩니다 (D1).</p>
         </div>
       ) : (
         <FormField
@@ -204,7 +204,7 @@ function Form({
       {primary ? (
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">상품 상태</span>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-ink-soft">
             최초 판매는 상태·사진을 따로 입력하지 않습니다. &quot;아티스트 최초 판매 상품&quot;으로 기록되고, 사진은 발행
             때 올린 대표 이미지를 씁니다.
           </p>
@@ -220,7 +220,7 @@ function Form({
               max={MAX_CONDITION_IMAGES}
               disabled={tx.busy}
             />
-            {submitted && photoError && <p className="text-xs text-red-600">{photoError}</p>}
+            {submitted && photoError && <p className="text-xs text-danger">{photoError}</p>}
           </div>
 
           <AiDraftButton
@@ -242,7 +242,7 @@ function Form({
             disabled={tx.busy}
           />
           {aiAssisted && (
-            <p className="text-xs text-violet-700 dark:text-violet-400">
+            <p className="text-xs text-overprint">
               AI 초안을 사용했습니다. 이 판매 건의 상태 기록에 &quot;AI 초안 활용&quot;으로 표시됩니다.
             </p>
           )}
@@ -252,7 +252,7 @@ function Form({
         </>
       )}
 
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-ink-soft">
         {primary ? "상태 기록은" : "상태 정보와 사진은"} 이 판매 건의 기록으로 IPFS에 올라가며, 등록 후에는 바꿀 수
         없습니다. 등록하면 NFT가 에스크로 컨트랙트에 보관됩니다. MetaMask 요청은 최대 3번입니다 (업로드 확인 서명, NFT 사용
         승인, 판매 등록). 구매 전에는 언제든 등록을 취소할 수 있습니다.
@@ -277,5 +277,5 @@ function priceHint(rule: ListingPriceRule, token: Token, sellerIsArtist: boolean
 }
 
 function Notice({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-300">{children}</p>;
+  return <p className="notice-warn">{children}</p>;
 }

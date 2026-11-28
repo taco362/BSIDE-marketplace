@@ -81,7 +81,7 @@ export function DisputeForm({ listingId, onCancel }: { listingId: number; onCanc
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-zinc-200 p-4 dark:border-zinc-800">
       <fieldset className="flex flex-col gap-1.5" disabled={tx.busy}>
         <legend className="mb-1.5 text-sm font-medium">분쟁 사유</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
@@ -120,8 +120,8 @@ export function DisputeForm({ listingId, onCancel }: { listingId: number; onCanc
         <PhotoPicker id="dispute-photos" value={photos} onChange={setPhotos} max={MAX_DISPUTE_IMAGES} disabled={tx.busy} />
       </div>
 
-      {submitted && inputError && <p className="text-xs text-red-600">{inputError}</p>}
-      <p className="text-xs text-zinc-500">
+      {submitted && inputError && <p className="text-xs text-danger">{inputError}</p>}
+      <p className="text-xs text-ink-soft">
         사유·설명·사진은 IPFS에 올라가 누구나 볼 수 있고 고칠 수 없습니다. 개인정보는 적지 마세요. MetaMask 요청은 2번입니다
         (업로드 확인 서명, 분쟁 제기).
       </p>
@@ -131,7 +131,7 @@ export function DisputeForm({ listingId, onCancel }: { listingId: number; onCanc
           type="button"
           onClick={onCancel}
           disabled={tx.busy}
-          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900"
+          className="btn-secondary"
         >
           닫기
         </button>

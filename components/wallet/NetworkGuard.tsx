@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useWallet } from "@/hooks/useWallet";
 
 const BUTTON =
-  "rounded-lg border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-900";
+  "btn-primary";
 
 /**
  * 거래 기능 보호 (architecture.md 6.5)
@@ -15,7 +15,7 @@ export function NetworkGuard({ children }: { children: (account: string) => Reac
   const wallet = useWallet();
 
   if (wallet.status === "checking") {
-    return <p className="text-sm text-zinc-500">지갑 상태 확인 중…</p>;
+    return <p className="text-sm text-ink-soft">지갑 상태 확인 중…</p>;
   }
   if (wallet.status === "unavailable") {
     return <Notice>거래 기능을 사용하려면 MetaMask가 필요합니다. 조회는 지갑 없이 할 수 있습니다.</Notice>;
@@ -49,7 +49,7 @@ export function NetworkGuard({ children }: { children: (account: string) => Reac
 
 function Notice({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-zinc-300 p-3 text-sm dark:border-zinc-700">
+    <div className="notice-info flex flex-wrap items-center gap-3">
       {children}
     </div>
   );
@@ -57,7 +57,7 @@ function Notice({ children }: { children: ReactNode }) {
 
 function ErrorText({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="w-full text-xs text-red-600">
+    <p role="alert" className="w-full text-xs text-danger">
       {children}
     </p>
   );

@@ -12,32 +12,32 @@ export function TxStatus({ state, successMessage }: { state: TxState; successMes
   switch (state.phase) {
     case "signing":
       return (
-        <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p role="status" className="text-sm text-ink-soft">
           MetaMask에서 서명을 기다리는 중{stepText}: {state.label}
         </p>
       );
     case "working":
       return (
-        <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p role="status" className="text-sm text-ink-soft">
           처리 중{stepText}: {state.label}
         </p>
       );
     case "pending":
       return (
-        <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p role="status" className="text-sm text-ink-soft">
           블록 포함을 기다리는 중{stepText}: {state.label}
-          {state.hash && <span className="block break-all font-mono text-xs text-zinc-500">tx {state.hash}</span>}
+          {state.hash && <span className="block break-all font-mono text-xs text-ink-soft">tx {state.hash}</span>}
         </p>
       );
     case "success":
       return (
-        <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
+        <p role="status" className="text-sm text-ok">
           {successMessage ?? "완료되었습니다."}
         </p>
       );
     case "error":
       return (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {state.error}
         </p>
       );

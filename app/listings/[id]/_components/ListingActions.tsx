@@ -69,7 +69,7 @@ function Actions({ listing, account }: { listing: Listing; account: string }) {
           confirmMessage={`${formatEth(listing.price)}를 에스크로에 예치하고 구매할까요?\n대금은 수령 승인(또는 기한 경과 후 판매자 정산 청구) 시 판매자에게 정산됩니다.`}
           steps={[{ label: "구매 (대금 예치)", send: (s) => buy(s, id, listing.price) }]}
         />
-        <p className="text-xs text-zinc-500">가스비가 별도로 필요합니다.</p>
+        <p className="text-xs text-ink-soft">가스비가 별도로 필요합니다.</p>
       </div>
     );
   }
@@ -106,7 +106,7 @@ function BuyerLockedActions({ listing }: { listing: Listing }) {
           steps={[{ label: "수령 승인", send: (s) => confirmReceipt(s, listing.listingId) }]}
         />
         {deadline !== null && (
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-ink-soft">
             수령 승인 기한 {formatTimestamp(deadline)}. 기한이 지나면 판매자가 정산을 청구할 수 있습니다.
           </p>
         )}
@@ -119,12 +119,12 @@ function BuyerLockedActions({ listing }: { listing: Listing }) {
             type="button"
             onClick={() => setDisputeOpen(true)}
             disabled={!canDispute}
-            className="self-start rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900"
+            className="btn-secondary self-start"
           >
             분쟁 제기
           </button>
         )}
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-ink-soft">
           {deadline !== null && now !== null && !canDispute
             ? "수령 승인 기한이 지나 분쟁을 제기할 수 없습니다."
             : "상품에 문제가 있으면 수령 승인 기한 안에 분쟁을 제기할 수 있습니다."}
@@ -146,7 +146,7 @@ function RefundAction({ listingId }: { listingId: number }) {
         }
         steps={[{ label: "판매자 환불", send: (s) => refundBySeller(s, listingId) }]}
       />
-      <p className="text-xs text-zinc-500">상품을 보낼 수 없으면 환불로 거래를 취소할 수 있습니다.</p>
+      <p className="text-xs text-ink-soft">상품을 보낼 수 없으면 환불로 거래를 취소할 수 있습니다.</p>
     </div>
   );
 }
@@ -165,7 +165,7 @@ function ClaimAction({ listing }: { listing: Listing }) {
         confirmMessage="구매자가 기한 안에 수령 승인이나 이의 제기를 하지 않았습니다. 정산을 청구할까요?"
         steps={[{ label: "기한 경과 정산 청구", send: (s) => claimAfterTimeout(s, listing.listingId) }]}
       />
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-ink-soft">
         {deadline === null
           ? "구매자의 수령 승인을 기다리는 중입니다."
           : reached
@@ -177,5 +177,5 @@ function ClaimAction({ listing }: { listing: Listing }) {
 }
 
 function Note({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-zinc-500">{children}</p>;
+  return <p className="text-sm text-ink-soft">{children}</p>;
 }

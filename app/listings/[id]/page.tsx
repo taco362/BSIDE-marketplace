@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ListingStatusBadge } from "@/components/listing/ListingStatusBadge";
+import { fallbackTitle } from "@/components/listing/ListingTitle";
+import { CoverHeader } from "@/components/token/CoverHeader";
+import { PolicyBadge } from "@/components/token/PolicyBadge";
 import { TokenSummary } from "@/components/token/TokenSummary";
 import { ConditionHistoryWarnings } from "@/components/condition/ConditionHistoryWarnings";
 import { ConditionRecordFallback, ConditionRecordView } from "@/components/condition/ConditionRecordView";
@@ -9,15 +12,16 @@ import { DisputeRecordFallback, DisputeRecordView } from "@/components/dispute/D
 import { getMarketReader } from "@/lib/data";
 import { getConditionRecord, getPriorConditions } from "@/lib/data/ipfs/conditionRecords";
 import { getDisputeRecord } from "@/lib/data/ipfs/disputeRecords";
+import { getTokenImage, getTokenName } from "@/lib/data/ipfs/tokenMetadata";
 import { formatEth } from "@/lib/domain/format";
 import { ListingActions } from "./_components/ListingActions";
 import { ListingInfo } from "./_components/ListingInfo";
 
-/** 거래 상세: 현재 상태와 상태·역할별 거래 버튼 */
+/** 거래 상세: 상품(대표 이미지·이름), 현재 상태와 상태·역할별 거래 버튼 */
 export default function ListingPage({ params }: PageProps<"/listings/[id]">) {
   return (
     <main>
-      <Suspense fallback={<p className="text-sm text-zinc-500">불러오는 중…</p>}>
+      <Suspense fallback={<p className="text-sm text-ink-soft">불러오는 중…</p>}>
         <ListingDetail params={params} />
       </Suspense>
     </main>
@@ -44,14 +48,22 @@ async function ListingDetail({ params }: Pick<PageProps<"/listings/[id]">, "para
   ]);
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-zinc-500">거래 #{listing.listingId}</p>
+    <div className="flex flex-col gap-12">
+      <CoverHeader
+        name={getTokenName(token.tokenURI)}
+        image={getTokenImage(token.tokenURI)}
+        fallbackName={fallbackTitle(token.tokenId)}
+      >
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{formatEth(listing.price)}</h1>
+          <p className="text-2xl font-semibold tabular-nums">{formatEth(listing.price)}</p>
           <ListingStatusBadge status={listing.status} />
         </div>
-      </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">
+          <PolicyBadge policy={token.policy} policyBps={token.policyBps} />
+          <span>{listing.isPrimary ? "최초 판매" : "재판매"}</span>
+          <span>거래 #{listing.listingId}</span>
+        </div>
+      </CoverHeader>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">거래하기</h2>
@@ -66,7 +78,7 @@ async function ListingDetail({ params }: Pick<PageProps<"/listings/[id]">, "para
       {listing.status === "DISPUTED" && (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">분쟁 사유</h2>
-          <p className="text-sm text-zinc-500">구매자가 분쟁을 제기할 때 남긴 기록이며, 관리자 중재의 근거가 됩니다.</p>
+          <p className="text-sm text-ink-soft">구매자가 분쟁을 제기할 때 남긴 기록이며, 관리자 중재의 근거가 됩니다.</p>
           <div className="max-w-xl">
             <Suspense fallback={<DisputeRecordFallback />}>
               <DisputeRecordView result={getDisputeRecord(listing)} />
@@ -82,7 +94,7 @@ async function ListingDetail({ params }: Pick<PageProps<"/listings/[id]">, "para
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">상품 상태 기록</h2>
-        <p className="text-sm text-zinc-500">판매자가 이 판매를 등록할 때 남긴 기록이며, 등록 후에는 바뀌지 않습니다.</p>
+        <p className="text-sm text-ink-soft">판매자가 이 판매를 등록할 때 남긴 기록이며, 등록 후에는 바뀌지 않습니다.</p>
         <div className="max-w-xl">
           <Suspense fallback={<ConditionRecordFallback />}>
             <ConditionRecordView cid={listing.conditionCID} result={conditionRecord} listing={listing} />

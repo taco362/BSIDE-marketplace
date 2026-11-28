@@ -68,7 +68,7 @@ b-side/
 │  ├─ account/                    # AccountLabel (활동명·인증 표시·축약/전체 주소, D7)
 │  ├─ wallet/                     # ConnectButton (연결·네트워크 전환), NetworkGuard (거래 기능에서만 연결·네트워크 요구), RoleGate (권한 화면 표시, 6.5)
 │  ├─ listing/                    # ListingStatusBadge, ListingTitle (상품 이름 제목, 목록 카드·분쟁 목록)
-│  ├─ token/                      # TokenSummary, PolicyBadge, PolicySticker (목록 카드 정책 스티커), TokenCover (대표 이미지)
+│  ├─ token/                      # TokenSummary, PolicyBadge, PolicySticker (목록 카드 정책 스티커), TokenCover (대표 이미지), CoverHeader (토큰·거래 상세 머리)
 │  ├─ tx/                         # TxStatus (서명 대기·처리 중·블록 포함 대기·성공·실패 표시), TxButton (입력 없는 단일 동작 버튼)
 │  ├─ upload/                     # PhotoPicker (사진 선택·미리보기, 6.3)
 │  ├─ dispute/                    # DisputeRecordView (분쟁 사유 기록 표시, 6.8)
@@ -187,6 +187,8 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 | `pink` | `#FF48B0` | 같음 | 스티커·강조 면 전용 (흰 배경 위 글자 금지) |
 | `overprint` | `#6C3A9E` | `#C39AF5` | 선택·눌림·키보드 초점 |
 | `riso-yellow` | `#FFE800` | 같음 | 분쟁·모순 경고 면 (글자는 `ink`) |
+| `danger` | `#B4233C` | `#FF8FA3` | 오류 글자·테두리 |
+| `ok` | `#1D6B45` | `#7FD8A9` | 성공 안내 글자 |
 
 | 글꼴 | 토큰 | 쓰임 |
 |---|---|---|
@@ -197,7 +199,7 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 규칙:
 - 상품 사진과 상태 사진에는 필터·듀오톤 등 색 효과를 넣지 않는다. 구매자가 실제 상태를 판단하는 근거이기 때문이다.
 - 거래 상태는 색만으로 구분하지 않고 글자를 함께 표시한다.
-- 기존 화면이 쓰는 `zinc-*` 단계는 `globals.css`에서 잉크빛 중성색으로 바꿔 두었다(밝기 순서 유지). 화면을 다듬는 단계에서 의미 토큰으로 옮긴다.
+- 기존 화면이 쓰는 `zinc-*` 단계는 `globals.css`에서 잉크빛 중성색으로 바꿔 두었다(밝기 순서 유지). 글자색은 의미 토큰(`ink-soft` 등)으로 옮겼고, 구분선·이미지 자리 같은 바탕에는 `zinc-*`를 계속 쓴다.
 - 키보드 초점 표시(`:focus-visible`)와 동작 줄이기 설정(`prefers-reduced-motion`)은 전역에서 처리한다. 한글은 단어 중간에서 줄바꿈하지 않는다(`word-break: keep-all`).
 - 판 어긋남 효과(`misregister`, 잉크 글자 뒤 핑크 그림자)는 홈 제목 한 곳에만 쓴다.
 - 토큰 페이지: 머리에 대표 이미지와 상품 이름(h1, 없으면 "NFT #n"), 발행 아티스트. 플랫폼 거래는 음반 뒷면 트랙리스트로 보인다.
@@ -205,6 +207,19 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
   - 트랙 한 줄 = 거래 하나: 판매자, 점선 이음줄, 가격 / 상태 배지, 등록 날짜, 거래 번호. 줄 전체가 거래 상세 링크다.
   - 창작자 상생형이면 완료 거래의 로열티 합계를 보인다. 이벤트 로그 대신 거래 기록으로 조회해 로열티를 알 수 없는 경우(6.1)와 합계가 0인 경우는 보이지 않는다.
   - 다음 순서: 트랙리스트 → NFT 정보 → AI 거래 이력 요약 → 거래 이력(상태 기록 포함 타임라인). 내용은 그대로이고 순서와 표현만 바꿨다.
+- 공통 조작 요소는 `globals.css`의 이름 붙은 유틸리티로 쓴다. 화면에서 긴 클래스를 반복하지 않는다.
+  | 이름 | 쓰임 |
+  |---|---|
+  | `btn-primary` | 주요 동작 (잉크 면, 둥근 버튼, 마우스를 올리면 겹침 보라) |
+  | `btn-secondary` | 보조 동작 (잉크 테두리) |
+  | `btn-small` | 작은 보조 동작 (주소 복사 등) |
+  | `field` | 입력칸 (`FormField`의 `INPUT_CLASS`) |
+  | `notice-warn` / `notice-alert` | 확인이 필요한 안내 / 강한 경고(상태 기록 불일치) |
+  | `notice-info` | 지갑 연결·네트워크 전환 안내 |
+  | `notice-ai` | AI가 만든 내용 (겹침 보라) |
+- 버튼과 배지만 둥글게(`rounded-full`), 상자는 작은 모서리(`rounded-md`)로 위계를 나눈다.
+- AI 관련 표시(AI 요약 상자, "AI 초안 활용" 표시)는 겹침 보라, 인증된 아티스트 표시는 잉크 면, 정책 배지(`PolicyBadge`)는 정책 스티커와 같은 색(정가 보호 = 잉크 면, 창작자 상생 = 핑크 면, 자유 거래 = 잉크 테두리).
+- 거래 상세 머리도 토큰 페이지와 같은 재킷 머리(`components/token/CoverHeader`)를 쓴다: 대표 이미지, 상품 이름(h1), 가격·상태, 정책·구분·거래 번호.
 - 거래 상태 배지(`ListingStatusBadge`, 전 화면 공통): 판매 중 = 잉크 테두리, 구매 완료·수령 대기 = 겹침 보라 테두리, 거래 완료 = 잉크 면, 분쟁 중 = 리소 옐로 면, 취소됨 = 흐린 테두리.
 - 판매 목록 카드: 대표 이미지를 음반 재킷처럼 정사각형으로 두고, 오른쪽 위에 정책 스티커(정가 보호 = 잉크 면, 창작자 상생 = 핑크 면, 자유 거래 = 잉크 테두리)를 붙인다. 카드 상자·그림자 없이 이미지 테두리만 둔다. 다른 화면의 정책 표시는 기존 `PolicyBadge`를 쓴다.
 

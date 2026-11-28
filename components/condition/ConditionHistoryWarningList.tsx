@@ -14,8 +14,8 @@ export function ConditionHistoryWarningList({
       role="alert"
       className={
         strong
-          ? "flex flex-col gap-1 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
-          : "flex flex-col gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
+          ? "notice-alert flex flex-col gap-1"
+          : "notice-warn flex flex-col gap-1"
       }
     >
       <p className="font-medium">{strong ? "⚠ 상태 기록 불일치" : "⚠ 상태 기록 확인 필요"}</p>

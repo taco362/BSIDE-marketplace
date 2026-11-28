@@ -14,7 +14,7 @@ export function ConnectButton() {
   // 확인 중이거나 MetaMask가 없으면 아무것도 요구하지 않는다 (조회 전용 사용자)
   if (wallet.status === "checking") return <span aria-hidden className="h-8" />;
   if (wallet.status === "unavailable") {
-    return <span className="text-xs text-zinc-500">지갑 없이 조회 중</span>;
+    return <span className="text-xs text-ink-soft">지갑 없이 조회 중</span>;
   }
 
   return (
@@ -24,7 +24,7 @@ export function ConnectButton() {
           type="button"
           onClick={wallet.connect}
           disabled={wallet.pending !== null}
-          className="rounded-full border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-900"
+          className="btn-secondary"
         >
           {wallet.pending === "connect" ? "연결 요청 중…" : "지갑 연결"}
         </button>
@@ -36,7 +36,7 @@ export function ConnectButton() {
               onClick={wallet.switchNetwork}
               disabled={wallet.pending !== null}
               title={`현재 chainId ${wallet.chainId ?? "알 수 없음"} → ${wallet.expectedChainId}. 거래 기능을 쓸 때만 필요합니다.`}
-              className="text-xs text-amber-700 underline underline-offset-2 disabled:opacity-60 dark:text-amber-400"
+              className="text-xs font-medium text-overprint underline underline-offset-2 disabled:opacity-60"
             >
               {wallet.pending === "switch" ? "전환 요청 중…" : "다른 네트워크 · 전환"}
             </button>
@@ -50,7 +50,7 @@ export function ConnectButton() {
         </div>
       )}
       {wallet.error && (
-        <p role="alert" className="max-w-xs text-right text-xs text-red-600">
+        <p role="alert" className="max-w-xs text-right text-xs text-danger">
           {wallet.error}
         </p>
       )}

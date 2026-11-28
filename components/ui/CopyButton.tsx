@@ -20,7 +20,7 @@ export function CopyButton({ text, label = "복사" }: { text: string; label?: s
     <button
       type="button"
       onClick={copy}
-      className="rounded border border-zinc-300 px-1.5 py-0.5 text-xs text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-900"
+      className="btn-small"
     >
       {copied ? "복사됨" : label}
     </button>

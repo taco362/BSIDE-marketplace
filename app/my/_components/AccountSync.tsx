@@ -22,10 +22,10 @@ export function AccountSync({ current }: { current: string | null }) {
   }, [connected, current, router]);
 
   if (current === null) {
-    return <NetworkGuard>{() => <p className="text-sm text-zinc-500">계정 정보를 불러오는 중…</p>}</NetworkGuard>;
+    return <NetworkGuard>{() => <p className="text-sm text-ink-soft">계정 정보를 불러오는 중…</p>}</NetworkGuard>;
   }
   return (
-    <p className="text-sm text-zinc-500">
+    <p className="text-sm text-ink-soft">
       조회 계정 <span className="font-mono" title={current}>{shortenAddress(current)}</span>
       {!isSameAddress(connected, current) && " (연결된 지갑과 다른 계정 · 거래 버튼은 이 계정으로 연결해야 사용 가능)"}
     </p>

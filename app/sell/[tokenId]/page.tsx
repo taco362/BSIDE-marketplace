@@ -9,7 +9,7 @@ import { SellForm } from "./_components/SellForm";
 export default function SellPage({ params }: PageProps<"/sell/[tokenId]">) {
   return (
     <main>
-      <Suspense fallback={<p className="text-sm text-zinc-500">불러오는 중…</p>}>
+      <Suspense fallback={<p className="text-sm text-ink-soft">불러오는 중…</p>}>
         <SellContent params={params} />
       </Suspense>
     </main>
@@ -31,7 +31,7 @@ async function SellContent({ params }: Pick<PageProps<"/sell/[tokenId]">, "param
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-2xl font-semibold">NFT #{token.tokenId} 판매 등록</h1>
+      <h1 className="text-3xl sm:text-4xl">NFT #{token.tokenId} 판매 등록</h1>
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">NFT 정보</h2>
         <TokenSummary token={token} accounts={accounts} />

@@ -68,14 +68,14 @@ export function PhotoPicker({
               <img
                 src={photo.url}
                 alt={photo.file.name}
-                className="h-24 w-24 rounded-lg border border-zinc-200 object-cover dark:border-zinc-800"
+                className="h-24 w-24 rounded-md border border-zinc-200 object-cover dark:border-zinc-800"
               />
               <button
                 type="button"
                 onClick={() => remove(photo)}
                 disabled={disabled}
                 aria-label={`${photo.file.name} 삭제`}
-                className="absolute right-1 top-1 rounded-full bg-black/60 px-1.5 text-xs text-white hover:bg-black/80 disabled:opacity-50"
+                className="absolute right-1 top-1 rounded-full bg-[#10142f]/70 px-1.5 text-xs text-white hover:bg-[#10142f] disabled:opacity-50"
               >
                 ✕
               </button>
@@ -86,7 +86,7 @@ export function PhotoPicker({
       {value.length < max && (
         <label
           htmlFor={id}
-          className={`self-start rounded-lg border border-dashed border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-900"}`}
+          className={`self-start rounded-md border border-dashed border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-900"}`}
         >
           + 사진 추가 ({value.length}/{max})
           <input
@@ -100,11 +100,11 @@ export function PhotoPicker({
           />
         </label>
       )}
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-ink-soft">
         JPEG·PNG·WebP, 장당 {MAX_IMAGE_BYTES / 1024 / 1024}MB 이하, 최대 {max}장. 올린 사진은 IPFS에 공개되며 지울 수 없으니 개인정보가 찍히지 않게 주의하세요.
       </p>
       {rejected.length > 0 && (
-        <ul className="text-xs text-red-600">
+        <ul className="text-xs text-danger">
           {rejected.map((message) => (
             <li key={message}>{message}</li>
           ))}

@@ -6,8 +6,8 @@ import { TxStatus } from "./TxStatus";
 
 const VARIANTS = {
   primary:
-    "bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300",
-  secondary: "border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900",
+    "btn-primary",
+  secondary: "btn-secondary",
 } as const;
 
 /**
@@ -43,7 +43,7 @@ export function TxButton({
         type="button"
         onClick={onClick}
         disabled={disabled || tx.busy}
-        className={`rounded-lg px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]}`}
+        className={VARIANTS[variant]}
       >
         {tx.busy ? "처리 중…" : label}
       </button>

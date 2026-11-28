@@ -18,9 +18,9 @@ const LINKS: { href: string; label: string; role?: keyof AccountRoles }[] = [
 export function SiteNav() {
   const roles = useAccountRoles();
   return (
-    <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+    <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
       {LINKS.filter((link) => !link.role || roles[link.role]).map((link) => (
-        <Link key={link.href} href={link.href} className="hover:text-zinc-900 dark:hover:text-zinc-100">
+        <Link key={link.href} href={link.href} className="hover:text-ink">
           {link.label}
         </Link>
       ))}

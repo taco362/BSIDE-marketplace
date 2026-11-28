@@ -8,7 +8,7 @@ export function DetailList({ children }: { children: ReactNode }) {
 export function DetailItem({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="text-zinc-500">{label}</dt>
+      <dt className="text-ink-soft">{label}</dt>
       <dd className="min-w-0">{children}</dd>
     </>
   );
