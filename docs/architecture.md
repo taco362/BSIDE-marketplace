@@ -174,6 +174,31 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 - 브라우저의 트랜잭션 전송과 영수증 대기는 MetaMask가 연결한 노드를 사용하므로, 클라이언트는 RPC 주소를 알 필요가 없다. 따라서 `RPC_URL`은 브라우저로 전달하지 않는다.
 - 컨트랙트 주소와 chainId는 비밀값이 아니므로 환경 변수 대신 `lib/contracts/deployment.json`에서 읽는다. 클라이언트용 `NEXT_PUBLIC_` 변수는 현재 필요하지 않다.
 
+### 3.3 UI 디자인 토큰 ("B면 크레딧")
+
+방향: 인디 음반 뒷면의 트랙리스트·크레딧과 중고 음반 가게 가격 스티커, 리소 인쇄 잉크색. 토큰은 `app/globals.css` 한 곳에서 정의하고, 글꼴은 `app/layout.tsx`에서 `next/font/google`으로 불러온다.
+
+| 토큰 (Tailwind) | 밝은 화면 | 어두운 화면 | 쓰임 |
+|---|---|---|---|
+| `paper` | `#F5F6F8` | `#10142F` | 배경 |
+| `ink` | `#2B3A8C` | `#C5CDFF` | 본문 글자, 주요 버튼, 머리글 선 |
+| `ink-soft` | `#5B6075` | `#9BA2C0` | 보조 글자 |
+| `pink` | `#FF48B0` | 같음 | 스티커·강조 면 전용 (흰 배경 위 글자 금지) |
+| `overprint` | `#6C3A9E` | `#C39AF5` | 선택·눌림·키보드 초점 |
+| `riso-yellow` | `#FFE800` | 같음 | 분쟁·모순 경고 면 (글자는 `ink`) |
+
+| 글꼴 | 토큰 | 쓰임 |
+|---|---|---|
+| Black Han Sans | `font-display` | 로고와 페이지 제목(h1)만 |
+| IBM Plex Sans KR | `font-sans` (기본) | 본문, 가격, 날짜 |
+| IBM Plex Mono | `font-mono` | 지갑 주소, CID (문자열 비교용) |
+
+규칙:
+- 상품 사진과 상태 사진에는 필터·듀오톤 등 색 효과를 넣지 않는다. 구매자가 실제 상태를 판단하는 근거이기 때문이다.
+- 거래 상태는 색만으로 구분하지 않고 글자를 함께 표시한다.
+- 기존 화면이 쓰는 `zinc-*` 단계는 `globals.css`에서 잉크빛 중성색으로 바꿔 두었다(밝기 순서 유지). 화면을 다듬는 단계에서 의미 토큰으로 옮긴다.
+- 키보드 초점 표시(`:focus-visible`)와 동작 줄이기 설정(`prefers-reduced-motion`)은 전역에서 처리한다.
+
 ## 4. 스마트 컨트랙트 설계
 
 ### 4.1 BSideNFT

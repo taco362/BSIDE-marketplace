@@ -1,27 +1,100 @@
 @import "tailwindcss";
 
+/*
+ * B-SIDE 디자인 토큰 — "B면 크레딧" 방향 (architecture.md 3.3)
+ * 리소 인쇄 잉크색을 쓴다. 상품·상태 사진에는 어떤 색 효과도 넣지 않는다.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --paper: #f5f6f8; /* 종이: 배경 */
+  --ink: #2b3a8c; /* 페더럴 블루: 본문 글자, 주요 버튼 */
+  --ink-soft: #5b6075; /* 보조 글자 */
+  --pink: #ff48b0; /* 형광 핑크: 스티커·강조 면 전용, 흰 배경 위 글자로 쓰지 않는다 */
+  --overprint: #6c3a9e; /* 겹침 보라: 블루와 핑크가 겹친 색. 선택·눌림·초점 */
+  --riso-yellow: #ffe800; /* 리소 옐로: 분쟁·모순 경고 면 (글자는 잉크) */
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --paper: #10142f;
+    --ink: #c5cdff;
+    --ink-soft: #9ba2c0;
+    --pink: #ff48b0;
+    --overprint: #c39af5;
+    --riso-yellow: #ffe800;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  /* Geist는 라틴 문자만 포함하므로 한글은 시스템 글꼴로 표시한다 */
-  font-family: var(--font-geist-sans), "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+@theme inline {
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-pink: var(--pink);
+  --color-overprint: var(--overprint);
+  --color-riso-yellow: var(--riso-yellow);
+
+  /* 한글 글리프가 없는 환경을 위해 시스템 한글 글꼴을 뒤에 둔다 */
+  --font-sans: var(--font-plex-sans), "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-display: var(--font-black-han), var(--font-plex-sans), "Malgun Gothic", sans-serif;
+  /* 지갑 주소·CID 비교용. 장식용 라벨에는 쓰지 않는다 */
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+/*
+ * 기존 화면의 zinc 회색 단계를 잉크빛 중성색으로 바꾼다.
+ * 이후 단계에서 화면별로 의미 토큰(ink, paper 등)으로 옮기며, 그 전까지 전체 톤을 맞추는 역할이다.
+ * 단계는 밝기 순서를 유지한다 (50이 가장 밝고 950이 가장 어둡다).
+ */
+@theme {
+  --color-zinc-50: #f5f6f8;
+  --color-zinc-100: #eceef3;
+  --color-zinc-200: #dde1ea;
+  --color-zinc-300: #c4cad9;
+  --color-zinc-400: #949bb3;
+  --color-zinc-500: #6a7089;
+  --color-zinc-600: #4f5677;
+  --color-zinc-700: #3b4270;
+  --color-zinc-800: #262d57;
+  --color-zinc-900: #1b2150;
+  --color-zinc-950: #10142f;
+}
+
+/* base 층에 두어 화면의 Tailwind 유틸리티가 항상 우선하게 한다 */
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  /*
+   * 페이지 제목만 공연 포스터 같은 Black Han Sans. 섹션 제목(h2)은 본문 글꼴로 두어 화면을 무겁게 만들지 않는다.
+   * 굵기가 하나뿐이라 font-semibold가 와도 가짜 굵게를 만들지 않는다
+   */
+  h1 {
+    font-family: var(--font-display);
+    font-synthesis: none;
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background: var(--pink);
+    color: #10142f;
+  }
+
+  /* 키보드 초점은 어느 화면에서나 보이게 한다 */
+  :focus-visible {
+    outline: 2px solid var(--overprint);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
