@@ -55,7 +55,7 @@ b-side/
 │  ├─ listings/[id]/
 │  │  ├─ page.tsx                 # 거래 상세 (조회 + 조립)
 │  │  └─ _components/             # 이 페이지 전용 (ListingInfo, ListingActions — 상태·역할별 거래 버튼, DisputeForm — 분쟁 사유 입력·제기 6.8)
-│  ├─ tokens/[tokenId]/           # NFT 정보, 정책, 거래 이력 (page.tsx + _components/TokenListingsTable, TradeTimeline)
+│  ├─ tokens/[tokenId]/           # NFT 정보, 정책, 거래 이력 (page.tsx + _components/TokenHeader, TokenTracklist, TradeTimeline)
 │  ├─ mint/                       # 아티스트 NFT 발행 (page.tsx + _components/MintForm)
 │  ├─ sell/[tokenId]/             # 판매 등록 (page.tsx + _components/SellForm, ConditionFields). NFT 선택은 my의 보유 NFT 목록에서
 │  ├─ my/                         # 출금, 보유 NFT, 판매·구매 거래 (?account=, 6.5) (+ _components/AccountSync, WithdrawPanel, MyTokenList, MyListingsTable)
@@ -99,7 +99,8 @@ b-side/
 │  │  ├─ ai.ts                    # AI 사진 크기·요청 크기 상한 (6.7, A2)
 │  │  ├─ metadata.ts              # NFT 메타데이터에서 상품 이름·대표 이미지 CID 읽기 (6.1)
 │  │  ├─ dispute.ts               # 분쟁 사유 목록·입력 확인·기록 형식 확인·Pinata 꼬리표 값 (6.8)
-│  │  └─ historyFacts.ts          # AI 이력 요약에 넘길 사실 목록 계산 (6.7, A3)
+│  │  ├─ historyFacts.ts          # AI 이력 요약에 넘길 사실 목록 계산 (6.7, A3)
+│  │  └─ tracklist.ts             # 토큰 페이지 트랙리스트: A면·B면 나누기, 로열티 합계 (3.3)
 │  ├─ data/                       # 읽기 전용
 │  │  ├─ reader.ts                # MarketReader 인터페이스
 │  │  ├─ chain/provider.ts        # 서버 조회용 JsonRpcProvider (server-only, RPC_URL 사용)
@@ -189,7 +190,7 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 
 | 글꼴 | 토큰 | 쓰임 |
 |---|---|---|
-| Black Han Sans | `font-display` | 로고와 페이지 제목(h1)만 |
+| Black Han Sans | `font-display` | 로고, 페이지 제목(h1), 트랙리스트의 면 이름·트랙 번호만 |
 | IBM Plex Sans KR | `font-sans` (기본) | 본문, 가격, 날짜 |
 | IBM Plex Mono | `font-mono` | 지갑 주소, CID (문자열 비교용) |
 
@@ -199,6 +200,12 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 - 기존 화면이 쓰는 `zinc-*` 단계는 `globals.css`에서 잉크빛 중성색으로 바꿔 두었다(밝기 순서 유지). 화면을 다듬는 단계에서 의미 토큰으로 옮긴다.
 - 키보드 초점 표시(`:focus-visible`)와 동작 줄이기 설정(`prefers-reduced-motion`)은 전역에서 처리한다. 한글은 단어 중간에서 줄바꿈하지 않는다(`word-break: keep-all`).
 - 판 어긋남 효과(`misregister`, 잉크 글자 뒤 핑크 그림자)는 홈 제목 한 곳에만 쓴다.
+- 토큰 페이지: 머리에 대표 이미지와 상품 이름(h1, 없으면 "NFT #n"), 발행 아티스트. 플랫폼 거래는 음반 뒷면 트랙리스트로 보인다.
+  - 최초 판매 거래는 A면, 재판매(아티스트 재판매 D10 포함)는 B면. 면마다 거래 ID 순서로 A1, A2… / B1, B2… 번호를 붙이며, 취소된 거래도 기록이므로 흐리게 포함한다 (`lib/domain/tracklist.ts`).
+  - 트랙 한 줄 = 거래 하나: 판매자, 점선 이음줄, 가격 / 상태 배지, 등록 날짜, 거래 번호. 줄 전체가 거래 상세 링크다.
+  - 창작자 상생형이면 완료 거래의 로열티 합계를 보인다. 이벤트 로그 대신 거래 기록으로 조회해 로열티를 알 수 없는 경우(6.1)와 합계가 0인 경우는 보이지 않는다.
+  - 다음 순서: 트랙리스트 → NFT 정보 → AI 거래 이력 요약 → 거래 이력(상태 기록 포함 타임라인). 내용은 그대로이고 순서와 표현만 바꿨다.
+- 거래 상태 배지(`ListingStatusBadge`, 전 화면 공통): 판매 중 = 잉크 테두리, 구매 완료·수령 대기 = 겹침 보라 테두리, 거래 완료 = 잉크 면, 분쟁 중 = 리소 옐로 면, 취소됨 = 흐린 테두리.
 - 판매 목록 카드: 대표 이미지를 음반 재킷처럼 정사각형으로 두고, 오른쪽 위에 정책 스티커(정가 보호 = 잉크 면, 창작자 상생 = 핑크 면, 자유 거래 = 잉크 테두리)를 붙인다. 카드 상자·그림자 없이 이미지 테두리만 둔다. 다른 화면의 정책 표시는 기존 `PolicyBadge`를 쓴다.
 
 ## 4. 스마트 컨트랙트 설계

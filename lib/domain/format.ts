@@ -44,6 +44,13 @@ export function formatTimestamp(seconds: number): string {
   return DATE_TIME_FORMAT.format(new Date(seconds * 1000));
 }
 
+const DATE_FORMAT = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "Asia/Seoul" });
+
+/** 블록 시각(초) → 한국 날짜 문자열 (시각 없이, 트랙리스트처럼 좁은 곳에 쓴다) */
+export function formatDate(seconds: number): string {
+  return DATE_FORMAT.format(new Date(seconds * 1000));
+}
+
 export const STATUS_LABELS: Record<ListingStatus, string> = {
   LISTED: "판매 중",
   LOCKED: "구매 완료 · 수령 대기",
