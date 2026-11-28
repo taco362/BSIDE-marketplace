@@ -26,7 +26,19 @@ export interface Token {
   policyBps: number;
   /** 최초 판매 자격 종료 여부 (D9). 플랫폼 최초 판매 완료와 다른 개념이다. */
   primaryEnded: boolean;
+  /** 메타데이터 주소. 같은 에디션의 NFT는 같은 값이다 */
   tokenURI: string;
+  edition: TokenEdition;
+}
+
+/** NFT가 속한 에디션과 일련번호 (D16). 단품은 size = 1 */
+export interface TokenEdition {
+  /** 에디션 ID (1부터) */
+  id: number;
+  /** 일련번호 1 ~ size */
+  serial: number;
+  /** 에디션 발행 수량 (1 ~ 100) */
+  size: number;
 }
 
 /** 에스크로 거래 (BSideEscrow.getListings). 현재 상태는 항상 이 값으로 판단한다. */

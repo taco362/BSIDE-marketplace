@@ -36,7 +36,7 @@ describe("BSideNFT", () => {
   /** 아티스트가 기본값(정가 보호형 120%)으로 1개 발행한 상태 */
   async function mintedFixture() {
     const ctx = await deployFixture();
-    await ctx.nft.connect(ctx.artist).mint(URI, PRICE, PriceCap, 12_000);
+    await ctx.nft.connect(ctx.artist).mint(URI, PRICE, PriceCap, 12_000, 1);
     return { ...ctx, tokenId: 1n };
   }
 
@@ -60,14 +60,14 @@ describe("BSideNFT", () => {
 
     it("승인되지 않은 사용자는 발행할 수 없다", async () => {
       const { nft, user, ARTIST_ROLE } = await networkHelpers.loadFixture(deployFixture);
-      await expect(nft.connect(user).mint(URI, PRICE, Free, 0))
+      await expect(nft.connect(user).mint(URI, PRICE, Free, 0, 1))
         .to.be.revertedWithCustomError(nft, "AccessControlUnauthorizedAccount")
         .withArgs(user.address, ARTIST_ROLE);
     });
 
     it("관리자도 아티스트 권한이 없으면 발행할 수 없다", async () => {
       const { nft, admin } = await networkHelpers.loadFixture(deployFixture);
-      await expect(nft.connect(admin).mint(URI, PRICE, Free, 0)).to.be.revertedWithCustomError(
+      await expect(nft.connect(admin).mint(URI, PRICE, Free, 0, 1)).to.be.revertedWithCustomError(
         nft,
         "AccessControlUnauthorizedAccount",
       );
@@ -85,7 +85,7 @@ describe("BSideNFT", () => {
       const { nft, admin, artist, ARTIST_ROLE, tokenId } = await networkHelpers.loadFixture(mintedFixture);
       await nft.connect(admin).revokeRole(ARTIST_ROLE, artist.address);
 
-      await expect(nft.connect(artist).mint(URI, PRICE, Free, 0)).to.be.revertedWithCustomError(
+      await expect(nft.connect(artist).mint(URI, PRICE, Free, 0, 1)).to.be.revertedWithCustomError(
         nft,
         "AccessControlUnauthorizedAccount",
       );
@@ -104,7 +104,7 @@ describe("BSideNFT", () => {
 
       expect(await nft.hasRole(ARTIST_ROLE, user.address)).to.equal(true);
       expect(await nft.artistName(user.address)).to.equal("실리카겔");
-      await expect(nft.connect(user).mint(URI, PRICE, Free, 0)).to.not.be.revert(ethers);
+      await expect(nft.connect(user).mint(URI, PRICE, Free, 0, 1)).to.not.be.revert(ethers);
     });
 
     it("이미 승인된 아티스트에게 다시 호출하면 활동명만 갱신된다", async () => {
@@ -163,7 +163,7 @@ describe("BSideNFT", () => {
 
       expect(await nft.hasRole(ARTIST_ROLE, user.address)).to.equal(false);
       expect(await nft.artistName(user.address)).to.equal("활동명");
-      await expect(nft.connect(user).mint(URI, PRICE, Free, 0)).to.be.revertedWithCustomError(
+      await expect(nft.connect(user).mint(URI, PRICE, Free, 0, 1)).to.be.revertedWithCustomError(
         nft,
         "AccessControlUnauthorizedAccount",
       );
@@ -182,10 +182,10 @@ describe("BSideNFT", () => {
     it("토큰 ID는 1부터 순서대로 붙고, 발행자에게 지급되며 정보가 기록된다", async () => {
       const { nft, artist, otherArtist } = await networkHelpers.loadFixture(deployFixture);
 
-      await expect(nft.connect(artist).mint(URI, PRICE, Royalty, 500))
+      await expect(nft.connect(artist).mint(URI, PRICE, Royalty, 500, 1))
         .to.emit(nft, "Transfer")
         .withArgs(ethers.ZeroAddress, artist.address, 1n);
-      await nft.connect(otherArtist).mint("ipfs://second", PRICE * 2n, Free, 0);
+      await nft.connect(otherArtist).mint("ipfs://second", PRICE * 2n, Free, 0, 1);
 
       expect(await nft.totalMinted()).to.equal(2n);
       expect(await nft.ownerOf(1n)).to.equal(artist.address);
@@ -201,12 +201,12 @@ describe("BSideNFT", () => {
 
     it("메타데이터 URI가 비어 있으면 거부된다", async () => {
       const { nft, artist } = await networkHelpers.loadFixture(deployFixture);
-      await expect(nft.connect(artist).mint("", PRICE, Free, 0)).to.be.revertedWithCustomError(nft, "EmptyTokenURI");
+      await expect(nft.connect(artist).mint("", PRICE, Free, 0, 1)).to.be.revertedWithCustomError(nft, "EmptyTokenURI");
     });
 
     it("최초 판매가가 0이면 거부된다", async () => {
       const { nft, artist } = await networkHelpers.loadFixture(deployFixture);
-      await expect(nft.connect(artist).mint(URI, 0n, Free, 0)).to.be.revertedWithCustomError(nft, "ZeroInitialPrice");
+      await expect(nft.connect(artist).mint(URI, 0n, Free, 0, 1)).to.be.revertedWithCustomError(nft, "ZeroInitialPrice");
     });
   });
 
@@ -227,7 +227,7 @@ describe("BSideNFT", () => {
     for (const c of cases) {
       it(`${c.name} → ${c.ok ? "허용" : "거부"}`, async () => {
         const { nft, artist } = await networkHelpers.loadFixture(deployFixture);
-        const tx = nft.connect(artist).mint(URI, PRICE, c.policy, c.bps);
+        const tx = nft.connect(artist).mint(URI, PRICE, c.policy, c.bps, 1);
         if (c.ok) {
           await expect(tx).to.not.be.revert(ethers);
         } else {
@@ -238,7 +238,94 @@ describe("BSideNFT", () => {
 
     it("정의되지 않은 정책 값은 거부된다", async () => {
       const { nft, artist } = await networkHelpers.loadFixture(deployFixture);
-      await expect(nft.connect(artist).mint(URI, PRICE, 3, 0)).to.be.revert(ethers);
+      await expect(nft.connect(artist).mint(URI, PRICE, 3, 0, 1)).to.be.revert(ethers);
+    });
+  });
+
+  describe("에디션 발행 (D16)", () => {
+    it("한 번에 여러 개를 발행하면 연속 토큰 ID와 일련번호 1~N이 붙고, 정책·가격·URI를 함께 쓴다", async () => {
+      const { nft, artist, otherArtist } = await networkHelpers.loadFixture(deployFixture);
+      await nft.connect(otherArtist).mint("ipfs://single", PRICE, Free, 0, 1); // 토큰 #1, 에디션 #1
+
+      await expect(nft.connect(artist).mint(URI, PRICE, Royalty, 700, 5))
+        .to.emit(nft, "EditionCreated")
+        .withArgs(2n, artist.address, 2n, 5n);
+
+      expect(await nft.totalMinted()).to.equal(6n);
+      expect(await nft.totalEditions()).to.equal(2n);
+      expect(await nft.balanceOf(artist.address)).to.equal(5n);
+
+      for (let serial = 1; serial <= 5; serial++) {
+        const tokenId = BigInt(serial + 1);
+        expect(await nft.ownerOf(tokenId)).to.equal(artist.address);
+        expect(await nft.tokenURI(tokenId)).to.equal(URI);
+        const te = await nft.getTokenEdition(tokenId);
+        expect(te.editionId).to.equal(2n);
+        expect(te.serial).to.equal(BigInt(serial));
+        const info = await nft.getTokenInfo(tokenId);
+        expect(info.artist).to.equal(artist.address);
+        expect(info.policy).to.equal(BigInt(Royalty));
+        expect(info.policyBps).to.equal(700n);
+        expect(info.initialPrice).to.equal(PRICE);
+      }
+
+      const edition = await nft.getEdition(2n);
+      expect(edition.artist).to.equal(artist.address);
+      expect(edition.size).to.equal(5n);
+      expect(edition.firstTokenId).to.equal(2n);
+      expect(edition.uri).to.equal(URI);
+    });
+
+    it("수량 경계: 0과 101은 거부, 1과 100은 허용", async () => {
+      const { nft, artist } = await networkHelpers.loadFixture(deployFixture);
+      await expect(nft.connect(artist).mint(URI, PRICE, Free, 0, 0))
+        .to.be.revertedWithCustomError(nft, "InvalidEditionSize")
+        .withArgs(0n);
+      await expect(nft.connect(artist).mint(URI, PRICE, Free, 0, 101))
+        .to.be.revertedWithCustomError(nft, "InvalidEditionSize")
+        .withArgs(101n);
+      await nft.connect(artist).mint(URI, PRICE, Free, 0, 1);
+      await nft.connect(artist).mint(URI, PRICE, Free, 0, 100);
+      expect(await nft.totalMinted()).to.equal(101n);
+      expect((await nft.getTokenEdition(101n)).serial).to.equal(100n);
+    });
+
+    it("100개 발행의 가스가 트랜잭션당 상한(2^24 = 16,777,216)보다 충분히 작다", async () => {
+      const { nft, artist } = await networkHelpers.loadFixture(deployFixture);
+      const receipt = await (await nft.connect(artist).mint(URI, PRICE, PriceCap, 12_000, 100)).wait();
+      const gas = receipt!.gasUsed;
+      console.log(`      100개 발행 가스: ${gas.toLocaleString()}`);
+      expect(gas < 8_000_000n).to.equal(true);
+    });
+
+    it("최초 판매 자격은 에디션이 아니라 NFT마다 따로 판정한다 (D9)", async () => {
+      const { nft, artist, user } = await networkHelpers.loadFixture(deployFixture);
+      await nft.connect(artist).mint(URI, PRICE, Free, 0, 3);
+      await nft.connect(artist).transferFrom(artist.address, user.address, 2n);
+      expect(await nft.isPrimaryAvailable(1n)).to.equal(true);
+      expect(await nft.isPrimaryAvailable(2n)).to.equal(false);
+      expect(await nft.isPrimaryAvailable(3n)).to.equal(true);
+    });
+
+    it("존재하지 않는 에디션과 토큰의 에디션 조회는 거부된다", async () => {
+      const { nft } = await networkHelpers.loadFixture(mintedFixture);
+      await expect(nft.getEdition(0n)).to.be.revertedWithCustomError(nft, "EditionNotFound").withArgs(0n);
+      await expect(nft.getEdition(2n)).to.be.revertedWithCustomError(nft, "EditionNotFound").withArgs(2n);
+      await expect(nft.getTokenEdition(2n)).to.be.revertedWithCustomError(nft, "ERC721NonexistentToken");
+      await expect(nft.tokenURI(2n)).to.be.revertedWithCustomError(nft, "ERC721NonexistentToken");
+    });
+
+    it("getTokens에 에디션 ID·일련번호·에디션 크기가 함께 나온다", async () => {
+      const { nft, artist } = await networkHelpers.loadFixture(mintedFixture); // 토큰 #1: 단품
+      await nft.connect(artist).mint("ipfs://lp", PRICE, Free, 0, 3); // 토큰 #2~#4
+      const views = await nft.getTokens(0n, 10n);
+      expect(views.map((v) => [v.tokenId, v.editionId, v.serial, v.editionSize])).to.deep.equal([
+        [1n, 1n, 1n, 1n],
+        [2n, 2n, 1n, 3n],
+        [3n, 2n, 2n, 3n],
+        [4n, 2n, 3n, 3n],
+      ]);
+      expect(views[3].tokenURI).to.equal("ipfs://lp");
     });
   });
 
@@ -439,7 +526,7 @@ describe("BSideNFT", () => {
     it("getTokens는 offset·limit 범위로 토큰 정보와 현재 소유자를 묶어서 돌려준다", async () => {
       const { nft, artist, user } = await networkHelpers.loadFixture(deployFixture);
       for (let i = 1; i <= 5; i++) {
-        await nft.connect(artist).mint(`ipfs://cid-${i}`, PRICE * BigInt(i), Free, 0);
+        await nft.connect(artist).mint(`ipfs://cid-${i}`, PRICE * BigInt(i), Free, 0, 1);
       }
       await nft.connect(artist).transferFrom(artist.address, user.address, 3n);
 
@@ -459,12 +546,12 @@ describe("BSideNFT", () => {
       expect(await nft.getTokens(0n, 0n)).to.have.length(0);
     });
 
-    it("ERC721, AccessControl, 메타데이터 갱신(ERC4906) 인터페이스를 지원한다", async () => {
+    it("ERC721, AccessControl 인터페이스를 지원한다 (메타데이터는 바뀌지 않으므로 ERC4906은 없음)", async () => {
       const { nft } = await networkHelpers.loadFixture(deployFixture);
       expect(await nft.supportsInterface("0x80ac58cd")).to.equal(true); // ERC721
       expect(await nft.supportsInterface("0x5b5e139f")).to.equal(true); // ERC721Metadata
       expect(await nft.supportsInterface("0x7965db0b")).to.equal(true); // IAccessControl
-      expect(await nft.supportsInterface("0x49064906")).to.equal(true); // ERC4906
+      expect(await nft.supportsInterface("0x49064906")).to.equal(false); // ERC4906
       expect(await nft.supportsInterface("0xffffffff")).to.equal(false);
     });
   });

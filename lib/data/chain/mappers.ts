@@ -19,6 +19,9 @@ export interface RawTokenView {
   info: { artist: string; initialPrice: bigint; policy: bigint; policyBps: bigint };
   primaryEnded: boolean;
   tokenURI: string;
+  editionId: bigint;
+  serial: bigint;
+  editionSize: bigint;
 }
 
 /** BSideEscrow.getListings 항목 */
@@ -56,6 +59,7 @@ export function toToken(raw: RawTokenView): Token {
     policyBps: Number(raw.info.policyBps),
     primaryEnded: raw.primaryEnded,
     tokenURI: raw.tokenURI,
+    edition: { id: Number(raw.editionId), serial: Number(raw.serial), size: Number(raw.editionSize) },
   };
 }
 

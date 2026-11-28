@@ -4,6 +4,7 @@ import { AccountLabel } from "@/components/account/AccountLabel";
 import { PolicySticker } from "@/components/token/PolicySticker";
 import { TokenCover, TokenCoverEmpty } from "@/components/token/TokenCover";
 import { accountOf } from "@/lib/domain/account";
+import { editionLabel } from "@/lib/domain/edition";
 import { formatEth, isSameAddress } from "@/lib/domain/format";
 import type { AccountDirectory, ListingWithToken } from "@/lib/domain/types";
 import { ListingTitle, ListingTitleText, fallbackTitle } from "@/components/listing/ListingTitle";
@@ -27,6 +28,7 @@ export function ListingCard({
 }) {
   const sellerIsArtist = isSameAddress(listing.seller, token.artist);
   const fallbackName = fallbackTitle(token.tokenId);
+  const serial = editionLabel(token.edition);
 
   return (
     <Link href={`/listings/${listing.listingId}`} className="group flex h-full flex-col gap-3">
@@ -47,6 +49,7 @@ export function ListingCard({
             <ListingTitle tokenId={token.tokenId} name={name} />
           </Suspense>
         </div>
+        {serial && <p className="text-xs tabular-nums text-ink-soft">{serial}</p>}
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <p className="text-xl font-semibold tabular-nums">{formatEth(listing.price)}</p>
           {listing.isPrimary && (

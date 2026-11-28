@@ -33,7 +33,7 @@ import { PriorConditionNotice } from "./PriorConditionNotice";
 
 /**
  * 판매 등록 (architecture.md 6.2, 6.3)
- * 업로드 확인 서명 → 사진 업로드 → 상태 기록 업로드(서버가 tokenId·판매자·시각을 채움) → NFT 사용 승인(approve) → 판매 등록(list)
+ * 업로드 확인 서명 → 사진 업로드 → 상태 기록 업로드(서버가 tokenId·판매자·시각을 채움) → 에스크로 사용 승인(setApprovalForAll, 지갑당 처음 한 번) → 판매 등록(list)
  * 최초 판매는 사진·상태 입력 없이 서명 → 서버가 상태 기록 작성(대표 이미지 사용, D11) → approve → list
  * 가격 규칙은 연결된 계정(판매자) 기준으로 미리 안내하고, 최종 검증은 컨트랙트가 한다.
  */
@@ -164,7 +164,7 @@ function Form({
 
     const receipts = await tx.run([
       ...uploadSteps,
-      { label: "NFT 사용 승인 (에스크로)", send: (s) => approveEscrowIfNeeded(s, token.tokenId) },
+      { label: "에스크로 사용 승인 (처음 한 번)", send: (s) => approveEscrowIfNeeded(s, token.tokenId) },
       { label: "판매 등록", send: (s) => list(s, token.tokenId, price, conditionCid as string) },
     ]);
     const listReceipt = receipts?.at(-1);
@@ -254,8 +254,8 @@ function Form({
 
       <p className="text-xs text-ink-soft">
         {primary ? "상태 기록은" : "상태 정보와 사진은"} 이 판매 건의 기록으로 IPFS에 올라가며, 등록 후에는 바꿀 수
-        없습니다. 등록하면 NFT가 에스크로 컨트랙트에 보관됩니다. MetaMask 요청은 최대 3번입니다 (업로드 확인 서명, NFT 사용
-        승인, 판매 등록). 구매 전에는 언제든 등록을 취소할 수 있습니다.
+        없습니다. 등록하면 NFT가 에스크로 컨트랙트에 보관됩니다. MetaMask 요청은 최대 3번입니다 (업로드 확인 서명, 에스크로
+        사용 승인(처음 판매 등록할 때 한 번만), 판매 등록). 구매 전에는 언제든 등록을 취소할 수 있습니다.
       </p>
       <SubmitButton disabled={tx.busy}>{tx.busy ? "처리 중…" : "판매 등록"}</SubmitButton>
       <TxStatus state={tx} />

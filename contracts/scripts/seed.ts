@@ -39,7 +39,7 @@ const escrow = await ethers.getContractAt("BSideEscrow", escrowAddress, artist);
 console.log(`아티스트: ${artist.address}`);
 console.log(`최초 판매가: ${ethers.formatEther(args.initialPrice)} ETH, 정책: ${args.policyName} (${args.policyBps} bps)`);
 
-await (await nft.mint(args.metadataUri, args.initialPrice, POLICIES[args.policyName], args.policyBps)).wait();
+await (await nft.mint(args.metadataUri, args.initialPrice, POLICIES[args.policyName], args.policyBps, 1)).wait();
 const tokenId = await nft.totalMinted();
 console.log(`발행 완료: tokenId ${tokenId} (${args.metadataUri})`);
 

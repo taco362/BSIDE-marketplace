@@ -7,6 +7,7 @@
  */
 import { isError, type ErrorDescription } from "ethers";
 import { getEscrowContract, getNftContract } from "@/lib/contracts";
+import { MAX_EDITION_SIZE } from "@/lib/domain/edition";
 import { STATUS_LABELS, formatEth } from "@/lib/domain/format";
 import { LISTING_STATUSES } from "@/lib/domain/types";
 
@@ -21,6 +22,8 @@ const REVERT_MESSAGES: Record<string, (args: Args) => string> = {
   // BSideNFT
   EmptyTokenURI: () => "메타데이터 URI가 비어 있습니다.",
   ZeroInitialPrice: () => "최초 판매가는 0보다 커야 합니다.",
+  InvalidEditionSize: () => `발행 수량은 1~${MAX_EDITION_SIZE}개여야 합니다.`,
+  EditionNotFound: (args) => `에디션 #${args[0]}을(를) 찾을 수 없습니다.`,
   InvalidPolicyBps: () => "정책 수치가 허용 범위를 벗어났습니다 (정가 보호형 100~150%, 창작자 상생형 1~10%).",
   EmptyArtistName: () => "활동명을 입력하세요.",
   ArtistNameTooLong: (a) => `활동명이 너무 깁니다 (${a[0]}바이트, 최대 64바이트).`,

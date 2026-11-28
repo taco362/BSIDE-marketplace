@@ -47,7 +47,7 @@ async function deployFixture() {
 type Ctx = Awaited<ReturnType<typeof deployFixture>>;
 
 async function mint(ctx: Ctx, policy: number, bps: number, price = PRICE): Promise<bigint> {
-  await ctx.nft.connect(ctx.artist).mint(URI, price, policy, bps);
+  await ctx.nft.connect(ctx.artist).mint(URI, price, policy, bps, 1);
   return ctx.nft.totalMinted();
 }
 

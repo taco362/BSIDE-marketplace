@@ -53,18 +53,23 @@ describe("트랜잭션 오류 안내 문구 (로컬 노드)", () => {
   let tokenId: number;
   let listingId: number;
 
-  it("발행 권한 없음 / 활동명 빈칸 / 정책 수치 범위", async () => {
+  it("발행 권한 없음 / 활동명 빈칸 / 정책 수치 범위 / 발행 수량 범위", async () => {
     const { nft, other, admin, artist } = chain;
-    assert.match(await message(() => as(nft, other).getFunction("mint")(URI, PRICE, 0, 12_000)), /권한이 없습니다/);
+    assert.match(await message(() => as(nft, other).getFunction("mint")(URI, PRICE, 0, 12_000, 1)), /권한이 없습니다/);
     assert.match(await message(() => as(nft, other).getFunction("registerArtist")(other.address, "x")), /권한이 없습니다/);
     assert.equal(await message(() => as(nft, admin).getFunction("registerArtist")(other.address, "")), "활동명을 입력하세요.");
     assert.match(
-      await message(() => as(nft, artist).getFunction("mint")(URI, PRICE, 0, 16_000)),
+      await message(() => as(nft, artist).getFunction("mint")(URI, PRICE, 0, 16_000, 1)),
       /정책 수치가 허용 범위를 벗어났습니다/,
     );
-    assert.equal(await message(() => as(nft, artist).getFunction("mint")("", PRICE, 0, 12_000)), "메타데이터 URI가 비어 있습니다.");
+    assert.equal(await message(() => as(nft, artist).getFunction("mint")("", PRICE, 0, 12_000, 1)), "메타데이터 URI가 비어 있습니다.");
 
-    await ok(() => as(nft, artist).getFunction("mint")(URI, PRICE, 0, 12_000)); // 정가 보호형 120%
+    assert.equal(
+      await message(() => as(nft, artist).getFunction("mint")(URI, PRICE, 0, 12_000, 101)),
+      "발행 수량은 1~100개여야 합니다.",
+    );
+
+    await ok(() => as(nft, artist).getFunction("mint")(URI, PRICE, 0, 12_000, 1)); // 정가 보호형 120%
     tokenId = Number(await nft.getFunction("totalMinted")());
   });
 

@@ -25,6 +25,7 @@ export function token(overrides: Partial<Token> = {}): Token {
     policyBps: 12_000,
     primaryEnded: false,
     tokenURI: `ipfs://${CID_A}`,
+    edition: { id: 1, serial: 1, size: 1 },
     ...overrides,
   };
 }

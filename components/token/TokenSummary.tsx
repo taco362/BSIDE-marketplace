@@ -2,6 +2,7 @@ import { AccountLabel } from "@/components/account/AccountLabel";
 import { DetailItem, DetailList } from "@/components/ui/DetailList";
 import { IpfsLink } from "@/components/ui/IpfsLink";
 import { accountOf } from "@/lib/domain/account";
+import { editionLabel } from "@/lib/domain/edition";
 import { formatEth, isSameAddress } from "@/lib/domain/format";
 import { PRIMARY_SALE_LABELS, describePolicy, formatBps, resaleCap } from "@/lib/domain/policy";
 import type { AccountDirectory, PrimarySaleState, Token } from "@/lib/domain/types";
@@ -18,10 +19,17 @@ export function TokenSummary({
   primarySale?: PrimarySaleState;
 }) {
   const cap = resaleCap(token);
+  const serial = editionLabel(token.edition);
 
   return (
     <DetailList>
       <DetailItem label="토큰 ID">#{token.tokenId}</DetailItem>
+      {serial && (
+        <DetailItem label="일련번호">
+          {serial}{" "}
+          <span className="text-ink-soft">(에디션 #{token.edition.id} · 실물 표시는 아티스트가 함, 플랫폼은 확인하지 않음)</span>
+        </DetailItem>
+      )}
       <DetailItem label="발행 아티스트">
         <AccountLabel account={accountOf(accounts, token.artist)} full />
       </DetailItem>
