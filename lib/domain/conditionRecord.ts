@@ -36,7 +36,13 @@ export function parseConditionRecord(value: unknown): ConditionRecord | null {
 
   if (v.type === "primary") {
     if (typeof v.metadata !== "string") return null;
-    return { ...base, type: "primary", metadata: v.metadata };
+    if (v.editionId !== undefined && !(typeof v.editionId === "number" && Number.isSafeInteger(v.editionId))) return null;
+    return {
+      ...base,
+      type: "primary",
+      metadata: v.metadata,
+      ...(typeof v.editionId === "number" ? { editionId: v.editionId } : {}),
+    };
   }
   if (v.type !== undefined && v.type !== "resale") return null;
   if (typeof v.sealed !== "boolean" || typeof v.defects !== "string") return null;
@@ -50,13 +56,21 @@ export function parseConditionRecord(value: unknown): ConditionRecord | null {
   };
 }
 
-/** 기록이 이 거래와 맞지 않으면 경고 문구 목록 (화면을 거치지 않고 등록된 경우) */
+/**
+ * 기록이 이 거래와 맞지 않으면 경고 문구 목록 (화면을 거치지 않고 등록된 경우)
+ * 에디션 최초 판매 기록(editionId 있음)은 같은 에디션의 NFT 거래면 NFT 번호가 달라도 맞는 기록이다 (D16).
+ * editionId: 거래 NFT의 에디션 (모르면 생략 → NFT 번호로만 비교)
+ */
 export function conditionRecordWarnings(
   record: ConditionRecord,
   listing: Pick<Listing, "tokenId" | "seller" | "isPrimary">,
+  editionId?: number,
 ): string[] {
   const warnings: string[] = [];
-  if (record.tokenId !== listing.tokenId) {
+  const recordEdition = record.type === "primary" ? record.editionId : undefined;
+  if (recordEdition !== undefined && editionId !== undefined && recordEdition !== editionId) {
+    warnings.push(`기록의 에디션(#${recordEdition})이 이 거래 NFT의 에디션(#${editionId})과 다릅니다.`);
+  } else if (!(recordEdition !== undefined && recordEdition === editionId) && record.tokenId !== listing.tokenId) {
     warnings.push(`기록의 NFT 번호(#${record.tokenId})가 이 거래의 NFT(#${listing.tokenId})와 다릅니다.`);
   }
   if (!isSameAddress(record.seller, listing.seller)) warnings.push("기록의 판매자가 이 거래의 판매자와 다릅니다.");

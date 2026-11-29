@@ -22,7 +22,7 @@ export function WithdrawPanel({ account, pending }: { account: string; pending: 
               successMessage="출금했습니다. MetaMask 잔액을 확인하세요."
             />
           ) : (
-            <p className="text-sm text-zinc-500">출금은 이 계정의 지갑으로 연결해야 할 수 있습니다.</p>
+            <p className="text-sm text-ink-soft">출금은 이 계정의 지갑으로 연결해야 할 수 있습니다.</p>
           )
         }
       </NetworkGuard>

@@ -32,7 +32,7 @@ export function ListingInfo({
       {listing.lockedAt !== null && <DetailItem label="구매(대금 예치)">{formatTimestamp(listing.lockedAt)}</DetailItem>}
       {listing.deadline !== null && listing.status === "LOCKED" && (
         <DetailItem label="수령 승인 기한">
-          {formatTimestamp(listing.deadline)} <span className="text-zinc-500">(기한 후 판매자 정산 청구 가능)</span>
+          {formatTimestamp(listing.deadline)} <span className="text-ink-soft">(기한 후 판매자 정산 청구 가능)</span>
         </DetailItem>
       )}
       {listing.closedAt !== null && <DetailItem label="종료">{formatTimestamp(listing.closedAt)}</DetailItem>}

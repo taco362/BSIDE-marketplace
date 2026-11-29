@@ -7,6 +7,7 @@
  */
 import { isError, type ErrorDescription } from "ethers";
 import { getEscrowContract, getNftContract } from "@/lib/contracts";
+import { MAX_EDITION_SIZE } from "@/lib/domain/edition";
 import { STATUS_LABELS, formatEth } from "@/lib/domain/format";
 import { LISTING_STATUSES } from "@/lib/domain/types";
 
@@ -21,6 +22,8 @@ const REVERT_MESSAGES: Record<string, (args: Args) => string> = {
   // BSideNFT
   EmptyTokenURI: () => "메타데이터 URI가 비어 있습니다.",
   ZeroInitialPrice: () => "최초 판매가는 0보다 커야 합니다.",
+  InvalidEditionSize: () => `발행 수량은 1~${MAX_EDITION_SIZE}개여야 합니다.`,
+  EditionNotFound: (args) => `에디션 #${args[0]}을(를) 찾을 수 없습니다.`,
   InvalidPolicyBps: () => "정책 수치가 허용 범위를 벗어났습니다 (정가 보호형 100~150%, 창작자 상생형 1~10%).",
   EmptyArtistName: () => "활동명을 입력하세요.",
   ArtistNameTooLong: (a) => `활동명이 너무 깁니다 (${a[0]}바이트, 최대 64바이트).`,
@@ -57,6 +60,17 @@ const REVERT_MESSAGES: Record<string, (args: Args) => string> = {
   DeadlineNotReached: () => "수령 승인 기한이 아직 지나지 않았습니다. 기한 이후에 정산을 청구할 수 있습니다.",
   NothingToWithdraw: () => "출금할 금액이 없습니다.",
   WithdrawFailed: () => "송금에 실패했습니다. 대기액은 그대로 남아 있으니 다시 시도하세요.",
+  // BSideEscrow 에디션 최초 판매글 (D16)
+  SaleNotFound: (a) => `판매글 #${a[0]}을(를) 찾을 수 없습니다.`,
+  SaleNotOpen: () => "닫힌 판매글입니다. 새로고침 후 다시 확인하세요.",
+  SaleAlreadyOpen: (a) => `이 에디션에는 이미 열린 판매글(#${a[1]})이 있습니다.`,
+  NotEditionArtist: () => "에디션을 발행한 아티스트만 판매글을 열거나 닫을 수 있습니다.",
+  EscrowNotApproved: () => "에스크로 사용 승인이 필요합니다. 판매글 열기를 다시 시도하세요.",
+  NoAvailableToken: () => "판매할 수 있는 NFT가 없습니다 (아티스트가 보유하고 최초 판매 자격이 남은 NFT가 없음).",
+  SoldOut: () => "지금 구매할 수 있는 NFT가 없습니다 (모두 판매되었거나 거래 진행 중). 새로고침 후 다시 확인하세요.",
+  // 일괄 정산 청구
+  InvalidBatchSize: (a) => `한 번에 정산 청구할 수 있는 거래는 1~100건입니다 (요청 ${a[0]}건).`,
+  NothingToClaim: () => "정산 청구할 수 있는 거래가 없습니다 (기한 전이거나 이미 처리됨). 새로고침 후 다시 확인하세요.",
 };
 
 /** 오류 객체 안에서 revert data(0x로 시작하는 4바이트 이상)를 찾는다. */

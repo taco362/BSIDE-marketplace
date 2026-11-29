@@ -19,12 +19,15 @@ export type PriorConditionMap = Record<number, Promise<PriorCondition[]>>;
  */
 export function TradeTimeline({
   tokenId,
+  editionId,
   history,
   accounts,
   conditionRecords,
   priorConditions,
 }: {
   tokenId: number;
+  /** 이 NFT의 에디션 (에디션 최초 판매 기록 확인용, D16) */
+  editionId: number;
   history: TokenHistory;
   accounts: AccountDirectory;
   conditionRecords: ConditionRecordMap;
@@ -33,13 +36,13 @@ export function TradeTimeline({
   return (
     <div className="flex flex-col gap-3">
       {history.source === "listings" && (
-        <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+        <p role="status" className="notice-warn">
           이벤트 로그를 조회하지 못해 거래 기록에 저장된 시각으로 대신 표시합니다. 분쟁 제기 시각, 취소 사유, 로열티는 표시되지
           않습니다.
         </p>
       )}
       {history.events.length === 0 ? (
-        <p className="text-sm text-zinc-500">플랫폼 거래 이력이 없습니다.</p>
+        <p className="text-sm text-ink-soft">플랫폼 거래 이력이 없습니다.</p>
       ) : (
         <ol className="flex flex-col border-l border-zinc-200 dark:border-zinc-800">
           {history.events.map((event, i) => (
@@ -47,9 +50,9 @@ export function TradeTimeline({
               <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-zinc-400 dark:bg-zinc-600" />
               <p className="text-sm">
                 <span className="font-medium">{EVENT_TITLES[event.kind]}</span>
-                <span className="text-zinc-500"> · 거래 #{event.listingId}</span>
+                <span className="text-ink-soft"> · 거래 #{event.listingId}</span>
               </p>
-              <div className="text-sm text-zinc-600 dark:text-zinc-400">{describe(event, accounts)}</div>
+              <div className="text-sm text-ink-soft">{describe(event, accounts)}</div>
               {event.kind === "Listed" && event.conditionCID in conditionRecords && (
                 <div className="mt-1 flex max-w-xl flex-col gap-2">
                   {event.listingId in priorConditions && (
@@ -65,11 +68,12 @@ export function TradeTimeline({
                       cid={event.conditionCID}
                       result={conditionRecords[event.conditionCID]}
                       listing={{ tokenId, seller: event.seller, isPrimary: event.isPrimary }}
+                      editionId={editionId}
                     />
                   </Suspense>
                 </div>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-ink-soft">
                 {event.timestamp !== null ? formatTimestamp(event.timestamp) : "시각 알 수 없음"}
                 {event.txHash && (
                   <span className="ml-2 font-mono" title={event.txHash}>

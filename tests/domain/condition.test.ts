@@ -66,6 +66,31 @@ describe("기록과 거래가 어긋남 conditionRecordWarnings", () => {
   });
 });
 
+describe("에디션 최초 판매 기록 (D16)", () => {
+  const base = { type: "primary", tokenId: 3, seller: SELLER, condition: "아티스트 최초 판매 상품", metadata: "x", images: [], createdAt: "x" };
+  const record = parseConditionRecord({ ...base, editionId: 2 })!;
+  const sold = { tokenId: 7, seller: SELLER, isPrimary: true };
+
+  it("editionId를 읽고, 형식이 틀리면 null. 없으면 이전 형식", () => {
+    assert.ok(record.type === "primary" && record.editionId === 2);
+    assert.equal(parseConditionRecord({ ...base, editionId: "2" }), null);
+    const old = parseConditionRecord(base);
+    assert.ok(old && old.type === "primary" && old.editionId === undefined);
+  });
+  it("같은 에디션의 다른 NFT 거래면 번호가 달라도 경고 없음", () => {
+    assert.deepEqual(conditionRecordWarnings(record, sold, 2), []);
+  });
+  it("에디션이 다르면 에디션 경고", () => {
+    const warnings = conditionRecordWarnings(record, sold, 5);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /에디션\(#2\).*#5/);
+  });
+  it("거래의 에디션을 모르거나 이전 형식 기록이면 NFT 번호로 비교", () => {
+    assert.equal(conditionRecordWarnings(record, sold).length, 1);
+    assert.equal(conditionRecordWarnings(parseConditionRecord(base)!, sold, 2).length, 1);
+  });
+});
+
 describe("모순 경고 (A1)", () => {
   const listings = [
     listing({ listingId: 1, status: "COMPLETED" }),

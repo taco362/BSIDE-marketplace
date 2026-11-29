@@ -8,12 +8,12 @@ export default function MintPage() {
   return (
     <main className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">NFT 발행</h1>
-        <p className="text-sm text-zinc-500">
+        <h1 className="text-3xl sm:text-4xl">NFT 발행</h1>
+        <p className="text-sm text-ink-soft">
           관리자가 승인한 아티스트만 발행할 수 있습니다. 최초 판매가와 재판매 정책은 발행 후 바꿀 수 없습니다.
         </p>
       </div>
-      <Suspense fallback={<p className="text-sm text-zinc-500">불러오는 중…</p>}>
+      <Suspense fallback={<p className="text-sm text-ink-soft">불러오는 중…</p>}>
         <MintContent />
       </Suspense>
     </main>

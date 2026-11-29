@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getMarketReader } from "@/lib/data";
 import { AccountSync } from "./_components/AccountSync";
 import { MyListingsTable } from "./_components/MyListingsTable";
+import { MySalesList } from "./_components/MySalesList";
 import { MyTokenList } from "./_components/MyTokenList";
 import { WithdrawPanel } from "./_components/WithdrawPanel";
 
@@ -12,8 +13,8 @@ import { WithdrawPanel } from "./_components/WithdrawPanel";
 export default function MyPage({ searchParams }: PageProps<"/my">) {
   return (
     <main className="flex flex-col gap-8">
-      <h1 className="text-2xl font-semibold">내 거래</h1>
-      <Suspense fallback={<p className="text-sm text-zinc-500">불러오는 중…</p>}>
+      <h1 className="text-3xl sm:text-4xl">내 거래</h1>
+      <Suspense fallback={<p className="text-sm text-ink-soft">불러오는 중…</p>}>
         <MyContent searchParams={searchParams} />
       </Suspense>
     </main>
@@ -26,10 +27,11 @@ async function MyContent({ searchParams }: Pick<PageProps<"/my">, "searchParams"
   if (!account) return <AccountSync current={null} />;
 
   const reader = getMarketReader();
-  const [tokens, { selling, buying }, pending] = await Promise.all([
+  const [tokens, { selling, buying }, pending, sales] = await Promise.all([
     reader.getTokensByOwner(account),
     reader.getListingsByAccount(account),
     reader.getPendingWithdrawal(account),
+    reader.getPrimarySalesByArtist(account),
   ]);
 
   return (
@@ -43,6 +45,12 @@ async function MyContent({ searchParams }: Pick<PageProps<"/my">, "searchParams"
         <h2 className="text-lg font-semibold">보유 NFT</h2>
         <MyTokenList tokens={tokens} account={account} />
       </section>
+      {sales.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">에디션 판매글</h2>
+          <MySalesList sales={sales} />
+        </section>
+      )}
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">판매 거래</h2>
         <MyListingsTable items={selling} role="seller" />

@@ -28,11 +28,11 @@ export function AccountLabel({
           <span className="font-mono">{shortenAddress(account.address)}</span>
         )}
         {account.verifiedArtist && <VerifiedBadge withText={full} />}
-        {note && <span className="text-zinc-500">({note})</span>}
+        {note && <span className="text-ink-soft">({note})</span>}
       </span>
       {full && (
         <span className="inline-flex flex-wrap items-center gap-2">
-          <span className="break-all font-mono text-xs text-zinc-500">{account.address}</span>
+          <span className="break-all font-mono text-xs text-ink-soft">{account.address}</span>
           <CopyButton text={account.address} label="주소 복사" />
         </span>
       )}
@@ -45,7 +45,7 @@ function VerifiedBadge({ withText }: { withText: boolean }) {
     <span
       aria-label="인증된 아티스트"
       title="관리자가 승인한 아티스트"
-      className="inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-1.5 py-0.5 text-xs font-medium text-sky-800 dark:bg-sky-950 dark:text-sky-300"
+      className="inline-flex items-center gap-0.5 rounded-full bg-ink px-1.5 py-0.5 text-xs font-medium text-paper"
     >
       ✓{withText && <span>인증된 아티스트</span>}
     </span>

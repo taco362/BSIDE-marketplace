@@ -151,6 +151,17 @@
     "type": "error"
   },
   {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "editionId",
+        "type": "uint256"
+      }
+    ],
+    "name": "EditionNotFound",
+    "type": "error"
+  },
+  {
     "inputs": [],
     "name": "EmptyArtistName",
     "type": "error"
@@ -163,6 +174,17 @@
   {
     "inputs": [],
     "name": "EscrowAlreadySet",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "quantity",
+        "type": "uint256"
+      }
+    ],
+    "name": "InvalidEditionSize",
     "type": "error"
   },
   {
@@ -264,19 +286,31 @@
     "anonymous": false,
     "inputs": [
       {
-        "indexed": false,
+        "indexed": true,
         "internalType": "uint256",
-        "name": "_fromTokenId",
+        "name": "editionId",
         "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "artist",
+        "type": "address"
       },
       {
         "indexed": false,
         "internalType": "uint256",
-        "name": "_toTokenId",
+        "name": "firstTokenId",
         "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint16",
+        "name": "size",
+        "type": "uint16"
       }
     ],
-    "name": "BatchMetadataUpdate",
+    "name": "EditionCreated",
     "type": "event"
   },
   {
@@ -290,19 +324,6 @@
       }
     ],
     "name": "EscrowSet",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "_tokenId",
-        "type": "uint256"
-      }
-    ],
-    "name": "MetadataUpdate",
     "type": "event"
   },
   {
@@ -439,6 +460,19 @@
         "internalType": "uint256",
         "name": "",
         "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_EDITION_SIZE",
+    "outputs": [
+      {
+        "internalType": "uint16",
+        "name": "",
+        "type": "uint16"
       }
     ],
     "stateMutability": "view",
@@ -587,6 +621,62 @@
   {
     "inputs": [
       {
+        "internalType": "uint256",
+        "name": "editionId",
+        "type": "uint256"
+      }
+    ],
+    "name": "getEdition",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "address",
+            "name": "artist",
+            "type": "address"
+          },
+          {
+            "internalType": "uint16",
+            "name": "size",
+            "type": "uint16"
+          },
+          {
+            "internalType": "enum BSideNFT.Policy",
+            "name": "policy",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint16",
+            "name": "policyBps",
+            "type": "uint16"
+          },
+          {
+            "internalType": "uint256",
+            "name": "initialPrice",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "firstTokenId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "string",
+            "name": "uri",
+            "type": "string"
+          }
+        ],
+        "internalType": "struct BSideNFT.Edition",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
         "internalType": "bytes32",
         "name": "role",
         "type": "bytes32"
@@ -598,6 +688,37 @@
         "internalType": "bytes32",
         "name": "",
         "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "tokenId",
+        "type": "uint256"
+      }
+    ],
+    "name": "getTokenEdition",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint64",
+            "name": "editionId",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint16",
+            "name": "serial",
+            "type": "uint16"
+          }
+        ],
+        "internalType": "struct BSideNFT.TokenEdition",
+        "name": "",
+        "type": "tuple"
       }
     ],
     "stateMutability": "view",
@@ -707,6 +828,21 @@
             "internalType": "string",
             "name": "tokenURI",
             "type": "string"
+          },
+          {
+            "internalType": "uint256",
+            "name": "editionId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint16",
+            "name": "serial",
+            "type": "uint16"
+          },
+          {
+            "internalType": "uint16",
+            "name": "editionSize",
+            "type": "uint16"
           }
         ],
         "internalType": "struct BSideNFT.TokenView[]",
@@ -823,13 +959,23 @@
         "internalType": "uint16",
         "name": "policyBps",
         "type": "uint16"
+      },
+      {
+        "internalType": "uint256",
+        "name": "quantity",
+        "type": "uint256"
       }
     ],
     "name": "mint",
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "tokenId",
+        "name": "editionId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "firstTokenId",
         "type": "uint256"
       }
     ],
@@ -1050,6 +1196,19 @@
         "internalType": "string",
         "name": "",
         "type": "string"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "totalEditions",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
       }
     ],
     "stateMutability": "view",

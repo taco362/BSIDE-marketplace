@@ -50,15 +50,16 @@
 b-side/
 ├─ app/                           # 라우트: 데이터를 불러와 컴포넌트를 조립만 한다
 │  ├─ layout.tsx                  # 공통 헤더 (SiteNav, ConnectButton)
-│  ├─ page.tsx                    # 판매 중 상품 목록 (+ _components/ListingCard, SiteNav)
+│  ├─ page.tsx                    # 판매 중 상품 목록: 에디션 최초 판매글 + 개별 판매 (+ _components/ListingCard, PrimarySaleCard, SiteNav)
 │  ├─ error.tsx, not-found.tsx    # 조회 실패, 없는 거래·토큰
 │  ├─ listings/[id]/
 │  │  ├─ page.tsx                 # 거래 상세 (조회 + 조립)
-│  │  └─ _components/             # 이 페이지 전용 (ListingInfo, ListingActions — 상태·역할별 거래 버튼, DisputeForm — 분쟁 사유 입력·제기 6.8)
-│  ├─ tokens/[tokenId]/           # NFT 정보, 정책, 거래 이력 (page.tsx + _components/TokenListingsTable, TradeTimeline)
+│  │  └─ _components/             # 이 페이지 전용 (ListingInfo). 거래 버튼 ListingActions·DisputeForm은 판매글 화면과 함께 쓰므로 components/listing/
+│  ├─ sales/[saleId]/             # 에디션 최초 판매글: 남은 수량, 구매·닫기, 판매글로 생긴 거래, 구매자 수령 승인·아티스트 일괄 정산 (+ _components/SaleActions, SaleTradePanel, D16)
+│  ├─ tokens/[tokenId]/           # NFT 정보, 정책, 거래 이력 (page.tsx + _components/TokenHeader, TokenTracklist, TradeTimeline)
 │  ├─ mint/                       # 아티스트 NFT 발행 (page.tsx + _components/MintForm)
-│  ├─ sell/[tokenId]/             # 판매 등록 (page.tsx + _components/SellForm, ConditionFields). NFT 선택은 my의 보유 NFT 목록에서
-│  ├─ my/                         # 출금, 보유 NFT, 판매·구매 거래 (?account=, 6.5) (+ _components/AccountSync, WithdrawPanel, MyTokenList, MyListingsTable)
+│  ├─ sell/[tokenId]/             # 판매 등록 (page.tsx + _components/SellForm, ConditionFields, EditionSaleForm — 에디션 판매글 열기). NFT 선택은 my의 보유 NFT 목록에서
+│  ├─ my/                         # 출금, 보유 NFT, 에디션 판매글, 판매·구매 거래 (?account=, 6.5) (+ _components/AccountSync, WithdrawPanel, MyTokenList, MySalesList, MyListingsTable)
 │  ├─ admin/                      # 분쟁 중재, 아티스트 등록·활동명 변경·회수 (+ _components/DisputeTable, ResolveDisputeButtons, RegisterArtistForm, ArtistTable, RevokeArtistButton)
 │  ├─ api/account/roles/          # 연결 지갑의 관리자·아티스트 여부 (메뉴 표시용, 6.5)
 │  ├─ api/ipfs/                   # Pinata 업로드 (Phase 2, 6.3): images/route.ts(U1), condition/route.ts(U2), metadata/route.ts(U3), dispute/route.ts(분쟁 사유, 6.8)
@@ -68,7 +69,7 @@ b-side/
 │  ├─ account/                    # AccountLabel (활동명·인증 표시·축약/전체 주소, D7)
 │  ├─ wallet/                     # ConnectButton (연결·네트워크 전환), NetworkGuard (거래 기능에서만 연결·네트워크 요구), RoleGate (권한 화면 표시, 6.5)
 │  ├─ listing/                    # ListingStatusBadge, ListingTitle (상품 이름 제목, 목록 카드·분쟁 목록)
-│  ├─ token/                      # TokenSummary, PolicyBadge
+│  ├─ token/                      # TokenSummary, PolicyBadge, PolicySticker (목록 카드 정책 스티커), TokenCover (대표 이미지), CoverHeader (토큰·거래 상세 머리)
 │  ├─ tx/                         # TxStatus (서명 대기·처리 중·블록 포함 대기·성공·실패 표시), TxButton (입력 없는 단일 동작 버튼)
 │  ├─ upload/                     # PhotoPicker (사진 선택·미리보기, 6.3)
 │  ├─ dispute/                    # DisputeRecordView (분쟁 사유 기록 표시, 6.8)
@@ -97,9 +98,12 @@ b-side/
 │  │  ├─ conditionRecord.ts       # 상태 기록 형식 확인, 거래와 어긋남 경고 (6.6)
 │  │  ├─ conditionHistory.ts      # 이전 완료 거래 기록과의 모순 경고 (6.7, A1)
 │  │  ├─ ai.ts                    # AI 사진 크기·요청 크기 상한 (6.7, A2)
-│  │  ├─ metadata.ts              # NFT 메타데이터에서 상품 이름 읽기 (6.1)
+│  │  ├─ metadata.ts              # NFT 메타데이터에서 상품 이름·대표 이미지 CID 읽기 (6.1)
+│  │  ├─ edition.ts               # 에디션 발행 수량 확인, 일련번호 표시 "100개 중 37번", 판매글 남은 수량 (4.1, D16)
+│  │  ├─ claim.ts                 # 기한 지난 정산 청구 대상 고르기, 일괄 정산 나누기 (4.3, D16)
 │  │  ├─ dispute.ts               # 분쟁 사유 목록·입력 확인·기록 형식 확인·Pinata 꼬리표 값 (6.8)
-│  │  └─ historyFacts.ts          # AI 이력 요약에 넘길 사실 목록 계산 (6.7, A3)
+│  │  ├─ historyFacts.ts          # AI 이력 요약에 넘길 사실 목록 계산 (6.7, A3)
+│  │  └─ tracklist.ts             # 토큰 페이지 트랙리스트: A면·B면 나누기, 로열티 합계 (3.3)
 │  ├─ data/                       # 읽기 전용
 │  │  ├─ reader.ts                # MarketReader 인터페이스
 │  │  ├─ chain/provider.ts        # 서버 조회용 JsonRpcProvider (server-only, RPC_URL 사용)
@@ -111,11 +115,11 @@ b-side/
 │  │  ├─ chain/artists.ts         # ArtistRegistered 이벤트로 등록된 아티스트 목록 (server-only)
 │  │  ├─ chain/logs.ts            # 이벤트 로그 구간 나누어 조회 (server-only)
 │  │  ├─ ipfs/conditionRecords.ts # 상태 기록 조회 (server-only, 6.6)
-│  │  ├─ ipfs/tokenMetadata.ts    # 상품 이름 조회 (server-only, 6.1 판매 목록 카드)
+│  │  ├─ ipfs/tokenMetadata.ts    # 상품 이름·대표 이미지 조회 (server-only, 6.1 판매 목록 카드)
 │  │  ├─ ipfs/disputeRecords.ts   # 분쟁 사유 기록 조회: Pinata 꼬리표 검색 → 게이트웨이 (server-only, 6.8)
 │  │  └─ index.ts                 # getMarketReader(): chainReader 반환 (구현체 선택 로직 없음)
 │  ├─ tx/                         # 쓰기 전용 (client), 컨트랙트별로 분리
-│  │  ├─ nft.ts                   # mint, approve(필요할 때만), 아티스트 등록·회수, 발행 영수증에서 토큰 ID 찾기
+│  │  ├─ nft.ts                   # mint(수량 포함), 에스크로 전체 승인(필요할 때만), 아티스트 등록·회수, 발행 영수증에서 토큰 ID 목록 찾기
 │  │  ├─ escrow.ts                # list, cancelListing, buy, confirmReceipt, claimAfterTimeout, withdraw, refundBySeller, openDispute, resolveDispute
 │  │  └─ errors.ts                # 트랜잭션 오류·custom error → 한국어 안내 문구
 │  ├─ wallet/signer.ts            # MetaMask(EIP-1193) 계정·네트워크 확인·전환, 트랜잭션 서명용 Signer (client)
@@ -174,17 +178,67 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 - 브라우저의 트랜잭션 전송과 영수증 대기는 MetaMask가 연결한 노드를 사용하므로, 클라이언트는 RPC 주소를 알 필요가 없다. 따라서 `RPC_URL`은 브라우저로 전달하지 않는다.
 - 컨트랙트 주소와 chainId는 비밀값이 아니므로 환경 변수 대신 `lib/contracts/deployment.json`에서 읽는다. 클라이언트용 `NEXT_PUBLIC_` 변수는 현재 필요하지 않다.
 
+### 3.3 UI 디자인 토큰 ("B면 크레딧")
+
+방향: 인디 음반 뒷면의 트랙리스트·크레딧과 중고 음반 가게 가격 스티커, 리소 인쇄 잉크색. 토큰은 `app/globals.css` 한 곳에서 정의하고, 글꼴은 `app/layout.tsx`에서 `next/font/google`으로 불러온다.
+
+| 토큰 (Tailwind) | 밝은 화면 | 어두운 화면 | 쓰임 |
+|---|---|---|---|
+| `paper` | `#F5F6F8` | `#10142F` | 배경 |
+| `ink` | `#2B3A8C` | `#C5CDFF` | 본문 글자, 주요 버튼, 머리글 선 |
+| `ink-soft` | `#5B6075` | `#9BA2C0` | 보조 글자 |
+| `pink` | `#FF48B0` | 같음 | 스티커·강조 면 전용 (흰 배경 위 글자 금지) |
+| `overprint` | `#6C3A9E` | `#C39AF5` | 선택·눌림·키보드 초점 |
+| `riso-yellow` | `#FFE800` | 같음 | 분쟁·모순 경고 면 (글자는 `ink`) |
+| `danger` | `#B4233C` | `#FF8FA3` | 오류 글자·테두리 |
+| `ok` | `#1D6B45` | `#7FD8A9` | 성공 안내 글자 |
+
+| 글꼴 | 토큰 | 쓰임 |
+|---|---|---|
+| Black Han Sans | `font-display` | 로고, 페이지 제목(h1), 트랙리스트의 면 이름·트랙 번호만 |
+| IBM Plex Sans KR | `font-sans` (기본) | 본문, 가격, 날짜 |
+| IBM Plex Mono | `font-mono` | 지갑 주소, CID (문자열 비교용) |
+
+규칙:
+- 상품 사진과 상태 사진에는 필터·듀오톤 등 색 효과를 넣지 않는다. 구매자가 실제 상태를 판단하는 근거이기 때문이다.
+- 거래 상태는 색만으로 구분하지 않고 글자를 함께 표시한다.
+- 기존 화면이 쓰는 `zinc-*` 단계는 `globals.css`에서 잉크빛 중성색으로 바꿔 두었다(밝기 순서 유지). 글자색은 의미 토큰(`ink-soft` 등)으로 옮겼고, 구분선·이미지 자리 같은 바탕에는 `zinc-*`를 계속 쓴다.
+- 키보드 초점 표시(`:focus-visible`)와 동작 줄이기 설정(`prefers-reduced-motion`)은 전역에서 처리한다. 한글은 단어 중간에서 줄바꿈하지 않는다(`word-break: keep-all`).
+- 판 어긋남 효과(`misregister`, 잉크 글자 뒤 핑크 그림자)는 홈 제목 한 곳에만 쓴다.
+- 토큰 페이지: 머리에 대표 이미지와 상품 이름(h1, 없으면 "NFT #n"), 발행 아티스트. 플랫폼 거래는 음반 뒷면 트랙리스트로 보인다.
+  - 최초 판매 거래는 A면, 재판매(아티스트 재판매 D10 포함)는 B면. 면마다 거래 ID 순서로 A1, A2… / B1, B2… 번호를 붙이며, 취소된 거래도 기록이므로 흐리게 포함한다 (`lib/domain/tracklist.ts`).
+  - 트랙 한 줄 = 거래 하나: 판매자, 점선 이음줄, 가격 / 상태 배지, 등록 날짜, 거래 번호. 줄 전체가 거래 상세 링크다.
+  - 창작자 상생형이면 완료 거래의 로열티 합계를 보인다. 이벤트 로그 대신 거래 기록으로 조회해 로열티를 알 수 없는 경우(6.1)와 합계가 0인 경우는 보이지 않는다.
+  - 다음 순서: 트랙리스트 → NFT 정보 → AI 거래 이력 요약 → 거래 이력(상태 기록 포함 타임라인). 내용은 그대로이고 순서와 표현만 바꿨다.
+- 공통 조작 요소는 `globals.css`의 이름 붙은 유틸리티로 쓴다. 화면에서 긴 클래스를 반복하지 않는다.
+  | 이름 | 쓰임 |
+  |---|---|
+  | `btn-primary` | 주요 동작 (잉크 면, 둥근 버튼, 마우스를 올리면 겹침 보라) |
+  | `btn-secondary` | 보조 동작 (잉크 테두리) |
+  | `btn-small` | 작은 보조 동작 (주소 복사 등) |
+  | `field` | 입력칸 (`FormField`의 `INPUT_CLASS`) |
+  | `notice-warn` / `notice-alert` | 확인이 필요한 안내 / 강한 경고(상태 기록 불일치) |
+  | `notice-info` | 지갑 연결·네트워크 전환 안내 |
+  | `notice-ai` | AI가 만든 내용 (겹침 보라) |
+- 버튼과 배지만 둥글게(`rounded-full`), 상자는 작은 모서리(`rounded-md`)로 위계를 나눈다.
+- AI 관련 표시(AI 요약 상자, "AI 초안 활용" 표시)는 겹침 보라, 인증된 아티스트 표시는 잉크 면, 정책 배지(`PolicyBadge`)는 정책 스티커와 같은 색(정가 보호 = 잉크 면, 창작자 상생 = 핑크 면, 자유 거래 = 잉크 테두리).
+- 거래 상세 머리도 토큰 페이지와 같은 재킷 머리(`components/token/CoverHeader`)를 쓴다: 대표 이미지, 상품 이름(h1), 가격·상태, 정책·구분·거래 번호.
+- 거래 상태 배지(`ListingStatusBadge`, 전 화면 공통): 판매 중 = 잉크 테두리, 구매 완료·수령 대기 = 겹침 보라 테두리, 거래 완료 = 잉크 면, 분쟁 중 = 리소 옐로 면, 취소됨 = 흐린 테두리.
+- 판매 목록 카드: 대표 이미지를 음반 재킷처럼 정사각형으로 두고, 오른쪽 위에 정책 스티커(정가 보호 = 잉크 면, 창작자 상생 = 핑크 면, 자유 거래 = 잉크 테두리)를 붙인다. 카드 상자·그림자 없이 이미지 테두리만 둔다. 다른 화면의 정책 표시는 기존 `PolicyBadge`를 쓴다.
+
 ## 4. 스마트 컨트랙트 설계
 
 ### 4.1 BSideNFT
 
-상속: ERC721, ERC721URIStorage, AccessControl (OpenZeppelin 5.x)
+상속: ERC721, AccessControl (OpenZeppelin 5.x). 에디션 도입(D16) 때 ERC721URIStorage를 뺐다. 메타데이터 주소는 에디션에 한 번만 저장하고 `tokenURI`가 에디션 값을 돌려준다.
 
 | 항목 | 내용 |
 |---|---|
 | Role | `DEFAULT_ADMIN_ROLE`(관리자), `ARTIST_ROLE`(승인된 아티스트) |
 | 정책 타입 | `enum Policy { PriceCap, Royalty, Free }` |
-| 토큰 정보 | `TokenInfo { address artist; uint256 initialPrice; Policy policy; uint16 policyBps; }` |
+| 에디션 (D16) | `Edition { address artist; uint16 size; Policy policy; uint16 policyBps; uint256 initialPrice; uint256 firstTokenId; string uri; }`. 1회 발행 = 에디션 1개. 앞의 4개 값은 한 슬롯에 들어간다 |
+| 토큰별 에디션 | `TokenEdition { uint64 editionId; uint16 serial; }` (한 슬롯). 일련번호는 1 ~ size |
+| 토큰 정보 | `TokenInfo { address artist; uint256 initialPrice; Policy policy; uint16 policyBps; }`. 따로 저장하지 않고 에디션에서 조립한다 (에스크로가 `getTokenInfo`로 읽는 형식은 그대로) |
 | 최초 판매 상태 | `mapping(uint256 => bool) primaryEnded` |
 
 함수:
@@ -194,12 +248,15 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 | `registerArtist(addr, name)` | 관리자 | 아티스트 승인 + 활동명 등록 (D7). 이미 승인된 주소면 활동명만 갱신 |
 | `revokeRole(ARTIST_ROLE, addr)` | 관리자 | 아티스트 승인 회수 (D7). 활동명 기록은 남는다 |
 | `artistName(addr)` | 누구나 | 등록된 활동명 (없으면 빈 문자열) |
-| `mint(uri, initialPrice, policy, policyBps)` | `ARTIST_ROLE` | msg.sender에게 발행. TokenInfo 기록 |
+| `mint(uri, initialPrice, policy, policyBps, quantity)` | `ARTIST_ROLE` | msg.sender에게 에디션 하나(NFT `quantity`개, 1 ~ `MAX_EDITION_SIZE` 100)를 발행. 토큰 ID는 연속, 일련번호 1 ~ quantity. 반환값 `(editionId, firstTokenId)`. 단품은 quantity = 1. 같은 에디션에 추가 발행하는 함수는 없다 (D16) |
 | `setEscrow(addr)` | 관리자 | 에스크로 주소 등록. **1회만 호출 가능** |
-| `getTokenInfo(id)` | 누구나 | 토큰 정보 조회 |
+| `getTokenInfo(id)` | 누구나 | 토큰 정보 조회 (에디션 값) |
+| `getTokenEdition(id)` | 누구나 | 토큰의 에디션 ID·일련번호 |
+| `getEdition(editionId)` / `totalEditions()` | 누구나 | 에디션 정보 / 만들어진 에디션 수. 없는 에디션은 `EditionNotFound` |
+| `tokenURI(id)` | 누구나 | 에디션의 메타데이터 주소. 같은 에디션의 NFT는 같은 값 |
 | `isPrimaryAvailable(id)` | 누구나 | 최초 판매 자격 여부 `!primaryEnded[id]` (플랫폼 최초 판매 완료 여부와 다름, 아래 참고) |
 | `totalMinted()` | 누구나 | 발행된 토큰 수 |
-| `getTokens(offset, limit)` | 누구나 | `TokenView { tokenId, owner, info, primaryEnded, tokenURI }` 배열을 묶음으로 조회. offset은 0부터(토큰 ID = offset + 1) |
+| `getTokens(offset, limit)` | 누구나 | `TokenView { tokenId, owner, info, primaryEnded, tokenURI, editionId, serial, editionSize }` 배열을 묶음으로 조회. offset은 0부터(토큰 ID = offset + 1) |
 | `escrow()` | 누구나 | 등록된 에스크로 주소 (미등록 시 0) |
 
 구현 세부:
@@ -207,8 +264,10 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 - `constructor(admin)`: 관리자 주소를 받아 `DEFAULT_ADMIN_ROLE`을 부여한다. 관리자도 `ARTIST_ROLE`이 없으면 발행할 수 없다.
 - 발행은 `_mint`를 사용한다. 받는 주소가 발행자 본인이므로 수신 콜백(`_safeMint`)이 필요 없다.
 - 정책 범위는 상수로 공개한다: `PRICE_CAP_MIN_BPS`(10000), `PRICE_CAP_MAX_BPS`(15000), `ROYALTY_MIN_BPS`(100), `ROYALTY_MAX_BPS`(1000).
-- 오류는 custom error로 반환한다: `EmptyTokenURI`, `ZeroInitialPrice`, `InvalidPolicyBps(policy, bps)`, `EscrowAlreadySet`, `ZeroAddress`, `DirectTransferToEscrow`, `EmptyArtistName`, `ArtistNameTooLong(length)`. 권한 오류는 OpenZeppelin의 `AccessControlUnauthorizedAccount`, 존재하지 않는 토큰은 `ERC721NonexistentToken`이다.
-- 이벤트: ERC721 표준 `Transfer`(발행·전송), ERC4906 `MetadataUpdate`(URI 설정), `EscrowSet`, `ArtistRegistered(artist, name)`
+- 오류는 custom error로 반환한다: `EmptyTokenURI`, `ZeroInitialPrice`, `InvalidEditionSize(quantity)`, `EditionNotFound(editionId)`, `InvalidPolicyBps(policy, bps)`, `EscrowAlreadySet`, `ZeroAddress`, `DirectTransferToEscrow`, `EmptyArtistName`, `ArtistNameTooLong(length)`. 권한 오류는 OpenZeppelin의 `AccessControlUnauthorizedAccount`, 존재하지 않는 토큰은 `ERC721NonexistentToken`이다.
+- 이벤트: ERC721 표준 `Transfer`(발행·전송, 에디션 발행은 장 수만큼), `EditionCreated(editionId, artist, firstTokenId, size)`, `EscrowSet`, `ArtistRegistered(artist, name)`. 메타데이터는 바뀌지 않으므로 ERC4906 `MetadataUpdate`는 없다.
+- 가스: 100개 에디션 발행은 약 530만 gas다 (컨트랙트 테스트에서 측정). 트랜잭션당 가스 상한(2^24 ≈ 1,677만) 안에 넉넉히 들어가도록 최대 수량을 100으로 정했다.
+- 일련번호와 실물의 연결은 아티스트가 최초 판매 배송 때 실물에 표시하고, 컨트랙트와 서버는 확인하지 않는다 (D16, 8.2). 같은 에디션의 메타데이터에는 일련번호가 없으므로 외부 NFT 화면에서는 같은 이름으로 보인다.
 
 아티스트 활동명 (D7):
 - `mapping(address => string) public artistName`. 길이는 1 ~ `MAX_ARTIST_NAME_BYTES`(64바이트, 한글 약 21자).
@@ -220,11 +279,12 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 발행 검증:
 - `uri`는 비어 있으면 안 된다.
 - `initialPrice > 0`
+- `1 <= quantity <= MAX_EDITION_SIZE(100)`
 - `policyBps` 범위 (D3): PriceCap은 10000~15000, Royalty는 100~1000, Free는 0. 범위를 벗어나면 revert한다.
-- **TokenInfo를 수정하는 함수는 없다.** 관리자도 정책을 변경할 수 없다.
+- **에디션·TokenInfo를 수정하는 함수는 없다.** 관리자도 정책·수량을 변경할 수 없다.
 
 최초 판매 자격 판정 (D9):
-- `_update`를 override해서, 전송받는 주소 `to`가 `0`(소각), 해당 토큰의 `artist`, `escrow` 중 어느 것도 아니면 `primaryEnded[tokenId] = true`로 기록한다. 직접 전송, `safeTransferFrom`, 승인받은 대리인(operator)의 전송 모두 같은 경로를 거친다.
+- `_update`를 override해서, 전송받는 주소 `to`가 `0`(소각), 해당 토큰(에디션)의 `artist`, `escrow` 중 어느 것도 아니면 `primaryEnded[tokenId] = true`로 기록한다. 직접 전송, `safeTransferFrom`, 승인받은 대리인(operator)의 전송 모두 같은 경로를 거친다.
 - 결과적으로 다음 경우에 최초 판매 자격이 종료된다.
   - 플랫폼 밖에서 아티스트(또는 대리인)가 다른 주소로 전송한 경우
   - 에스크로 거래가 완료되어 NFT가 구매자에게 이전된 경우
@@ -248,7 +308,8 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 - `_update`에서 `to == escrow`인데 전송을 실행한 주체(`auth`)가 에스크로가 아니면 `DirectTransferToEscrow`로 거부한다.
 - 에스크로로 들어가는 유일한 경로는 에스크로의 `list()`(사전 `approve` 후 에스크로가 `transferFrom` 호출)다. 소유자나 대리인이 `transferFrom`으로 에스크로에 바로 보내면 판매 등록 기록이 없어 NFT가 영구히 묶이므로 이를 막는다.
 - 에스크로가 등록되기 전(`escrow == 0`)에는 적용되지 않는다.
-- 구현 주의: `mint`에서 TokenInfo(`artist`)를 `_mint` 호출 **이전에** 기록해야 한다. 순서가 바뀌면 발행 시점에 `artist`가 0으로 읽혀 `primaryEnded`가 잘못 true가 된다. 테스트로 확인한다.
+- 자격은 에디션이 아니라 토큰(실물 한 개)마다 따로 판정한다. 같은 에디션의 한 장을 외부로 보내도 다른 장의 자격은 그대로다.
+- 구현 주의: `mint`에서 에디션(`artist`)과 토큰의 에디션 연결을 `_mint` 호출 **이전에** 기록해야 한다. 순서가 바뀌면 발행 시점에 `artist`가 0으로 읽혀 `primaryEnded`가 잘못 true가 된다. 테스트로 확인한다.
 - 이전 설계(에스크로의 첫 거래 완료 여부로 판정)는 외부에서 팔았다가 돌려받은 NFT를 최초 판매로 잘못 판정하는 문제가 있어 이 방식으로 변경했다.
 
 ### 4.2 BSideEscrow
@@ -263,6 +324,7 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 | 거래 정보 | `Listing { tokenId, seller, buyer, price, conditionCID, status, isPrimary, listedAt, lockedAt, closedAt }` |
 | 거래 저장 | `mapping(uint256 => Listing) listings`, `listingCount` |
 | 출금 대기액 | `mapping(address => uint256) pendingWithdrawals` |
+| 에디션 최초 판매글 (D16) | `PrimarySale { editionId, artist, price, conditionCID, open, openedAt, closedAt }`, `saleCount`, `openSaleOf[editionId]`(열린 판매글, 없으면 0), `saleOfListing[listingId]`(판매글로 생긴 거래, 일반 등록이면 0) |
 
 판매 등록 시 가격 규칙:
 
@@ -286,8 +348,18 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 - `list()` 검사 순서: ① NFT의 `escrow()`가 이 컨트랙트인지 (`EscrowNotRegistered`) ② 호출자가 소유자인지 (`NotTokenOwner`) ③ CID가 비어 있지 않은지 ④ 가격 > 0 ⑤ 가격 규칙. ①은 NFT에 등록되지 않은 에스크로로 거래하면 최초 판매 자격 판정과 직접 전송 차단이 어긋나기 때문에 둔다.
 - 이벤트를 먼저 기록하고 NFT 전송(외부 호출)은 함수 마지막에 둔다 (Checks-Effects-Interactions).
 - 취소 사유는 `enum CancelReason { SellerCancelled, SellerRefunded, DisputeRefunded }`로 `Cancelled` 이벤트에 기록한다.
-- 오류(custom error): `ZeroAddress`, `ZeroConfirmPeriod`, `EscrowNotRegistered`, `ListingNotFound(id)`, `InvalidStatus(id, current)`, `NotTokenOwner`, `NotSeller`, `NotBuyer`, `EmptyConditionCID`, `ZeroPrice`, `PrimaryPriceMismatch(initialPrice, price)`, `PriceExceedsCap(cap, price)`, `SelfPurchase`, `IncorrectPayment(price, sent)`, `DeadlinePassed`, `DeadlineNotReached`, `NothingToWithdraw`, `WithdrawFailed`
-- 상태를 바꾸는 함수는 `list`, `cancelListing`, `buy`, `confirmReceipt`, `claimAfterTimeout`, `refundBySeller`, `openDispute`, `resolveDispute`, `withdraw`와 AccessControl 기본 함수뿐이다. 관리자용 자금 이동 함수는 없다 (테스트로 확인).
+- 오류(custom error): `SaleNotFound(saleId)`, `SaleNotOpen(saleId)`, `SaleAlreadyOpen(editionId, saleId)`, `NotEditionArtist`, `EscrowNotApproved`, `NoAvailableToken(editionId)`, `SoldOut(saleId)`(에디션 판매글), `InvalidBatchSize(length)`, `NothingToClaim`(일괄 정산), `ZeroAddress`, `ZeroConfirmPeriod`, `EscrowNotRegistered`, `ListingNotFound(id)`, `InvalidStatus(id, current)`, `NotTokenOwner`, `NotSeller`, `NotBuyer`, `EmptyConditionCID`, `ZeroPrice`, `PrimaryPriceMismatch(initialPrice, price)`, `PriceExceedsCap(cap, price)`, `SelfPurchase`, `IncorrectPayment(price, sent)`, `DeadlinePassed`, `DeadlineNotReached`, `NothingToWithdraw`, `WithdrawFailed`
+- 상태를 바꾸는 함수는 `openPrimarySale`, `closePrimarySale`, `buyPrimary`(에디션 판매글), `claimAfterTimeoutBatch`(일괄 정산), `list`, `cancelListing`, `buy`, `confirmReceipt`, `claimAfterTimeout`, `refundBySeller`, `openDispute`, `resolveDispute`, `withdraw`와 AccessControl 기본 함수뿐이다. 관리자용 자금 이동 함수는 없다 (테스트로 확인).
+
+에디션 최초 판매글 (D16, E2):
+- 아티스트가 판매글 하나를 열면 여러 구매자가 한 개씩 산다. 구매마다 일반 거래(`Listing`)가 하나씩 **바로 LOCKED로** 생기고, 이후 수령 승인·정산 청구·판매자 환불·분쟁·중재는 일반 거래와 같다 (4.3 상태 머신을 그대로 쓴다). 거래 하나 = 구매자 한 명 = NFT 한 개 구조는 바뀌지 않는다.
+- NFT는 판매글을 열 때 예치하지 않는다. 구매하는 순간 에스크로가 아티스트 지갑에서 `transferFrom`으로 가져온다. 그래서 `openPrimarySale`은 아티스트가 에스크로를 `setApprovalForAll`로 승인했는지 확인한다 (`EscrowNotApproved`). BSideNFT의 에스크로 입고 규칙(`auth == escrow`, 4.1)과 최초 판매 자격 유지(에스크로 예치)는 `list`와 같다.
+- 번호 배정(사용자 결정 2026-11-29): 구매자가 고르지 않는다. 에디션의 일련번호 1부터 확인해 **아티스트가 지금 보유하고 최초 판매 자격이 남은** 첫 NFT를 준다(`_nextAvailable`). 판매자 환불·분쟁 환불로 아티스트에게 돌아온 번호는 자격이 유지되므로 다시 가장 앞 번호로 팔린다. 외부로 보낸 번호(자격 종료)와 따로 판매 등록해 에스크로에 있는 번호는 건너뛴다.
+- 1회 구매 = 1개 (사용자 결정). 가격은 판매글을 열 때 에디션 최초 판매가로 고정한다 (D1). 로열티 없음 (`isPrimary = true`).
+- 에디션마다 열린 판매글은 하나뿐이다 (`SaleAlreadyOpen`). 닫으면(`closePrimarySale`, 아티스트) 더 살 수 없고 이미 생긴 거래는 계속된다. 닫은 뒤 다시 열 수 있다 (새 판매글 ID).
+- 상태 기록: 판매글을 열 때 서버가 작성한 최초 판매 상태 기록 CID 하나를 그 판매글의 모든 거래가 쓴다 (6.3, `editionId` 포함).
+- 가스: 판매글 구매는 앞 번호부터 확인하므로 100개 에디션의 마지막 번호를 살 때 가장 크다 (약 70만 gas, 컨트랙트 테스트에서 측정). 판매글 열기도 살 수 있는 NFT가 있는지 확인한다 (`NoAvailableToken`).
+- 한계: 판매글이 열려 있는 동안 NFT는 아티스트 지갑에 있으므로 아티스트가 외부로 보낼 수 있다 (그 번호는 건너뛴다). 아티스트가 승인을 끄면 구매가 실패한다 (`ERC721InsufficientApproval`, 거래는 생기지 않음).
 
 ### 4.3 상태 전이
 
@@ -313,8 +385,11 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 | `list(tokenId, price, cid)` | NFT 소유자 | – → LISTED | 사전 `approve` 필요, `cid` 비어 있지 않음, 가격 규칙(4.2) 충족 | 에스크로가 `transferFrom`으로 NFT를 가져온다 (에스크로로 들어가는 유일한 경로, 4.1) |
 | `cancelListing(id)` | 판매자 | LISTED → CANCELLED | – | NFT 판매자 반환 |
 | `buy(id)` | 판매자가 아닌 사용자 | LISTED → LOCKED | `msg.value == price` | `buyer`, `lockedAt` 기록 |
+| `buyPrimary(saleId)` | 아티스트가 아닌 사용자 | – → LOCKED (새 거래) | 판매글이 열림, `msg.value == price`, 살 수 있는 NFT 있음 | 가장 앞 번호를 에스크로가 가져오고 `seller = artist`, `isPrimary = true`, `listedAt = lockedAt = now`인 거래 생성 (D16) |
+| `openPrimarySale(editionId, cid)` / `closePrimarySale(saleId)` | 에디션 아티스트 | 거래 상태 변화 없음 | 열기: 전체 승인, 열린 판매글 없음, 살 수 있는 NFT 있음 | 판매글 열기·닫기 (4.2) |
 | `confirmReceipt(id)` | 구매자 | LOCKED → COMPLETED | 기한과 무관 | 정산 (5.1) |
 | `claimAfterTimeout(id)` | 판매자 | LOCKED → COMPLETED | `block.timestamp ≥ deadline` | 정산 (5.1) |
+| `claimAfterTimeoutBatch(ids)` | 판매자 | 각 거래 LOCKED → COMPLETED | 1 ~ `MAX_CLAIM_BATCH`(100)건. 거래마다 `claimAfterTimeout`과 같은 조건 | 조건이 맞는 거래만 정산하고 나머지(남의 거래, 수령 승인·분쟁 등으로 상태가 바뀐 거래, 기한 전, 없는 ID, 중복)는 건너뛴다. 하나도 없으면 `NothingToClaim`. 에디션 판매처럼 거래가 많은 판매자의 서명 횟수를 줄인다 (100건 약 667만 gas) |
 | `refundBySeller(id)` | 판매자 | LOCKED → CANCELLED | 기한과 무관 | 구매자 환불액 적립, NFT 판매자 반환 (D4) |
 | `openDispute(id)` | 구매자 | LOCKED → DISPUTED | `block.timestamp < deadline` | 자동 정산 보류 (D5) |
 | `resolveDispute(id, true)` | `ARBITER_ROLE` | DISPUTED → CANCELLED | – | 구매자 환불액 적립, NFT 판매자 반환 (D5) |
@@ -344,13 +419,17 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 | `Disputed` | listingId, tokenId, buyer |
 | `DisputeResolved` | listingId, refundBuyer |
 | `Withdrawn` | account, amount |
+| `PrimarySaleOpened` | saleId, editionId, artist, price, conditionCID |
+| `PrimarySaleClosed` | saleId |
+| `PrimarySold` | saleId, listingId, tokenId, buyer (같은 트랜잭션에 `Listed`·`Purchased`도 남겨 이력 화면이 일반 거래와 같이 읽는다) |
 
 ### 4.4 조회용 함수 (최소 구성)
 
 | 컨트랙트 | 함수 | 용도 |
 |---|---|---|
 | BSideEscrow | `listingCount()` | 전체 거래 수 |
-| BSideEscrow | `getListings(offset, limit)` | `ListingView { listingId, listing }` 배열을 묶음으로 조회. offset은 0부터(거래 ID = offset + 1). 단건 조회도 `getListings(id − 1, 1)`로 한다 |
+| BSideEscrow | `getListings(offset, limit)` | `ListingView { listingId, listing, saleId }` 배열을 묶음으로 조회. offset은 0부터(거래 ID = offset + 1). 단건 조회도 `getListings(id − 1, 1)`로 한다 |
+| BSideEscrow | `saleCount()`, `getPrimarySales(offset, limit)` | 에디션 판매글을 `PrimarySaleView { saleId, sale, available }`로 묶음 조회. `available`은 지금 살 수 있는 개수(닫힌 판매글은 0). 판매글마다 최대 100개 NFT를 확인하므로 서버는 10건씩 읽는다 |
 | BSideEscrow | `pendingWithdrawals(addr)`, `confirmPeriod()` | 출금 대기액, 수령 승인 기한 (deadline은 `lockedAt + confirmPeriod`로 계산) |
 | BSideNFT | `totalMinted()` | 전체 토큰 수 |
 | BSideNFT | `getTokens(offset, limit)` | 토큰 정보 + 소유자를 묶음으로 조회 |
@@ -366,7 +445,7 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 |---|---|---|
 | 로컬 노드 | `npm run node` | Hardhat 로컬 노드 실행 (`http://127.0.0.1:8545`, chainId 31337) |
 | `scripts/deploy.ts` | `npm run deploy:local` / `npm run deploy:sepolia` | BSideNFT 배포 → BSideEscrow 배포 → `setEscrow` → 아티스트 등록 → `lib/contracts/`로 ABI·배포 정보 내보내기 |
-| `scripts/mint.ts` | `npm run mint:local` | `deployment.json`의 NFT 주소로 아티스트 계정이 NFT 1개 발행 |
+| `scripts/mint.ts` | `npm run mint:local` | `deployment.json`의 NFT 주소로 아티스트 계정이 에디션 하나 발행 (`QUANTITY`, 기본 1개) |
 | `scripts/seed.ts` | `npm run seed:local` | 로컬(31337) 전용 테스트 데이터: 아티스트(계정 #1)가 NFT 1개 발행 → 최초 판매가로 판매 등록 |
 | (조합) | `npm run setup:local` | `deploy:local` + `seed:local`. 로컬 노드를 켤 때마다 1회 실행 (실행 순서는 README) |
 
@@ -457,12 +536,13 @@ seed 인자 (환경 변수): `METADATA_URI`(필수, `ipfs://<CID>`), `CONDITION_
 | NFT별 거래 이력 | 해당 `tokenId` 이벤트 로그로 타임라인 구성 (블록 시각, 트랜잭션 해시) |
 
 - 판매 목록 카드의 제목은 NFT 메타데이터의 상품 이름(`name`)이다 (2026-11-28 사용자 결정. 토큰·거래 번호는 카드에서 빼고 거래 상세·토큰 페이지에만 표시한다). `lib/data/ipfs/tokenMetadata.ts`의 `getTokenName(tokenURI)`가 `ipfs://<CID>`일 때만 게이트웨이에서 읽고(6.6과 같은 원칙), `parseTokenName`(`lib/domain/metadata.ts`)이 공백을 정리하고 100자로 제한한다. 페이지는 기다리지 않고 Promise를 넘기고, 카드마다 `<Suspense>`로 따로 표시한다. 이름이 없거나 읽지 못하면 "NFT #n"으로 표시한다. 아티스트·판매자 표시는 그대로 둔다(재판매 카드에서도 창작자를 보여 주기 위함).
+- 카드에는 메타데이터의 대표 이미지(`image`)도 정사각형으로 보인다 (2026-11-28 사용자 결정). `getTokenImage(tokenURI)`가 이름과 같은 메타데이터 읽기 결과(`cache`)를 쓰고, `parseTokenImage`가 `ipfs://<CID>` 형식일 때만 CID를 돌려준다(http 주소 등은 표시하지 않음). 이미지가 없거나 읽지 못하면 "대표 이미지 없음"을 표시한다. 최초 판매 상태 기록 작성(`lib/upload/condition.ts`)도 같은 함수로 대표 이미지를 찾는다.
 - 현재 상태는 항상 `getListings`의 `status`로 판단한다. 이벤트는 이력 표시에만 사용한다.
 - 무료 RPC는 `eth_getLogs`로 한 번에 조회할 수 있는 블록 범위가 제한된다. 이벤트는 배포 블록부터 구간을 나누어 조회한다. 조회에 실패하면 Listing에 저장된 `listedAt`, `lockedAt`, `closedAt`으로 이력을 대신 표시한다.
 - 전체를 훑는 방식은 거래 수에 비례해 느려진다. MVP 규모(수십~수백 건)에서는 충분하며, 규모가 커지면 PostgreSQL로 전환한다.
 
 구현 세부 (5단계):
-- `MarketReader` 메서드는 화면에서 쓰는 것만 둔다: `getActiveListings`, `getListing`, `getToken`, `getListingsByToken`, `getTokenHistory`, `getAccounts`. 6단계에서 `getTokensByOwner`(내 NFT, 에스크로 예치분 제외), `getListingsByAccount`(판매·구매 거래), `getPendingWithdrawal`(출금 대기액), `getArtists`(등록된 아티스트), `getAdmin`(관리자 주소 = `deployment.json`의 `admin`)을 추가했다. Phase 2 중재 화면에서 `getDisputedListings`(DISPUTED 거래, 거래 ID 오름차순)를 추가했다.
+- `MarketReader` 메서드는 화면에서 쓰는 것만 둔다: `getActiveListings`, `getListing`, `getToken`, `getListingsByToken`, `getTokenHistory`, `getAccounts`. 6단계에서 `getTokensByOwner`(내 NFT, 에스크로 예치분 제외), `getListingsByAccount`(판매·구매 거래), `getPendingWithdrawal`(출금 대기액), `getArtists`(등록된 아티스트), `getAdmin`(관리자 주소 = `deployment.json`의 `admin`)을 추가했다. Phase 2 중재 화면에서 `getDisputedListings`(DISPUTED 거래, 거래 ID 오름차순)를 추가했다. 에디션 판매글(D16)에서 `getOpenPrimarySales`(홈), `getPrimarySale`(판매글 화면), `getPrimarySalesByArtist`(판매 등록·내 거래), `getListingsBySale`(판매글로 생긴 거래)를 추가했다. 판매글에는 에디션의 일련번호 1번 토큰을 붙여 이름·이미지·정책 표시에 쓴다.
 - 아티스트 목록(`chain/artists.ts`): `ArtistRegistered` 이벤트로 등록된 적이 있는 주소를 모으고 현재 활동명·승인 여부를 조회한다. 회수된 아티스트도 포함한다. `grantRole`로만 승인된 주소는 나오지 않는다(4.1, 사용하지 않는 경로). 이벤트 구간 조회는 `chain/logs.ts`를 토큰 이력과 함께 쓴다.
 - Next.js 설정의 Cache Components(`cacheComponents: true`)에서 조회는 **요청 시점에 실행**한다. `chainReader`의 조회 함수는 `connection()`을 먼저 호출하고, 페이지는 조회 컴포넌트를 `<Suspense>`로 감싼다. 따라서 빌드에는 RPC가 필요 없고, 거래 후 `router.refresh()`로 항상 최신 상태를 받는다. `use cache`는 쓰지 않는다.
 - 같은 요청 안의 중복 조회(예: 전체 거래 목록, `confirmPeriod`)는 `React.cache`로 한 번만 실행한다.
@@ -483,13 +563,13 @@ seed 인자 (환경 변수): `METADATA_URI`(필수, `ipfs://<CID>`), `CONDITION_
 ### 6.2 쓰기 흐름
 
 1. 사용자가 브라우저에서 버튼을 누른다.
-2. 컴포넌트가 `useTx` 훅으로 `lib/tx/nft.ts` 또는 `lib/tx/escrow.ts`의 함수를 호출하고, MetaMask 서명 요청이 열린다. 진행 상태(서명 대기, 전송, 성공, 실패)는 `TxStatus` 컴포넌트로 표시한다. 판매 등록은 NFT `approve` 후 `list` 순서로 진행한다.
+2. 컴포넌트가 `useTx` 훅으로 `lib/tx/nft.ts` 또는 `lib/tx/escrow.ts`의 함수를 호출하고, MetaMask 서명 요청이 열린다. 진행 상태(서명 대기, 전송, 성공, 실패)는 `TxStatus` 컴포넌트로 표시한다. 판매 등록은 에스크로 사용 승인 후 `list` 순서로 진행한다.
 3. 트랜잭션이 블록에 포함되면 `router.refresh()`로 서버 조회 결과를 다시 불러온다.
 4. 연결된 네트워크가 Sepolia(또는 개발 중 로컬 Hardhat 네트워크)가 아니면 전환을 요청한다.
 
 구현 세부 (6단계):
 - 거래 버튼·폼은 `NetworkGuard` 안에 둔다. 지갑 연결과 올바른 네트워크를 만족해야 버튼이 보이고, 연결된 계정이 전달된다. `getSigner()`도 서명 직전에 chainId를 다시 확인한다.
-- `useTx.run(steps)`는 단계를 순서대로 실행한다. 단계의 `send`가 `null`을 반환하면 건너뛴다. 판매 등록은 `approveEscrowIfNeeded`(이미 에스크로가 승인되어 있으면 생략) → `list` 2단계다.
+- `useTx.run(steps)`는 단계를 순서대로 실행한다. 단계의 `send`가 `null`을 반환하면 건너뛴다. 판매 등록은 `approveEscrowIfNeeded` → `list` 2단계다. 승인은 `setApprovalForAll(escrow, true)`로 지갑당 한 번만 받는다(에디션 여러 개를 팔 때 NFT마다 승인하지 않도록, D16). 이미 전체 승인 또는 해당 NFT 승인(`approve`, 이전 방식)이 있으면 생략한다.
 - 오류 문구(`lib/tx/errors.ts`): 서명 거부, 잔액 부족, nonce 불일치(로컬 노드 재시작 후 MetaMask 기록), 컨트랙트 custom error(4.1·4.2의 오류 이름별 안내)로 나눈다. MetaMask가 오류를 감싸 ethers가 revert를 해석하지 못한 경우에도 오류 객체 안의 revert data를 두 컨트랙트 ABI로 다시 해석한다.
 - 발행·판매 등록 결과의 토큰 ID·거래 ID는 영수증의 `Transfer`·`Listed` 이벤트에서 얻어 다음 화면 링크로 보여준다.
 - Cache Components는 방문했던 화면을 `<Activity>`로 숨겨 클라이언트 상태를 보존한다(최근 3개 라우트). 따라서 거래 결과 표시는 컴포넌트 상태만으로 판단하지 않는다.
@@ -501,9 +581,11 @@ seed 인자 (환경 변수): `METADATA_URI`(필수, `ipfs://<CID>`), `CONDITION_
 |---|---|---|
 | `/admin` | 분쟁 중재 `resolveDispute`(구매자 환불 / 판매자 정산, `ARBITER_ROLE`), 아티스트 등록·활동명 변경 `registerArtist`, 승인 회수 `revokeRole` (관리자) | 연결 계정이 `admin`일 때만 내용 표시, 아니면 안내만 (`RoleGate`, 6.5) |
 | `/mint` | 업로드 확인 서명 → 대표 이미지·메타데이터 업로드(6.3) → 발행 `mint` (아티스트) | 승인된 아티스트일 때만 폼 표시, 아니면 안내만 (`RoleGate`, 6.5) |
-| `/sell/[tokenId]` | 업로드 확인 서명 → 사진·상태 기록 업로드(6.3, 최초 판매는 서버 자동 작성) → `approve` → `list` (소유자) | 소유자일 때. 가격은 `listingPriceRule`: 최초 판매면 최초 판매가 고정, 정가 보호형 재판매면 상한 안내 |
+| `/sell/[tokenId]` | 업로드 확인 서명 → 사진·상태 기록 업로드(6.3, 최초 판매는 서버 자동 작성) → 에스크로 사용 승인(처음 한 번) → `list` (소유자) | 소유자일 때. 가격은 `listingPriceRule`: 최초 판매면 최초 판매가 고정, 정가 보호형 재판매면 상한 안내 |
 | `/listings/[id]` | LISTED: 구매 `buy`(판매자 외) / 등록 취소 `cancelListing`(판매자). LOCKED: 수령 승인 `confirmReceipt`·분쟁 제기(사유 기록 업로드 6.8 → `openDispute`, 구매자, 기한 전에만 활성) / 정산 청구 `claimAfterTimeout`(판매자, 기한 전에는 비활성)·전액 환불 `refundBySeller`(판매자, 기한과 무관) | 상태·역할별. DISPUTED·종료 상태는 안내 문구만 |
 | `/my` | 출금 `withdraw` (본인) | 조회 계정과 연결 계정이 같을 때 |
+| `/sell/[tokenId]` (에디션 판매글) | 업로드 확인 서명(이 NFT 소유 확인) → 최초 판매 상태 기록 작성(6.3) → 에스크로 사용 승인(처음 한 번) → `openPrimarySale` | 여러 개 에디션이고 아티스트가 최초 판매 자격이 남은 NFT를 보유할 때. 열린 판매글이 있으면 링크만 |
+| `/sales/[saleId]` | 구매 `buyPrimary`(아티스트 외) → 영수증의 `Listed`로 거래 번호를 찾아 거래 화면 링크 / 닫기 `closePrimarySale`(아티스트). 판매글로 생긴 거래 처리: 구매자 "내 구매"(수령 대기 거래의 수령 승인·분쟁 제기), 아티스트 "판매자 처리"(기한 지난 거래 `claimAfterTimeoutBatch`, 100건씩 나눠 서명 / 거래별 정산 청구·전액 환불). 거래별 버튼은 거래 상세와 같은 `ListingActionsFor` | 구매·닫기는 열린 판매글일 때. 살 수 있는 NFT가 0개면 구매 버튼 비활성. 거래 처리는 닫힌 뒤에도 가능 |
 
 - 판매자 환불(`refundBySeller`)과 분쟁 제기(`openDispute`)는 Phase 2에서 거래 상세에, 중재(`resolveDispute`)는 `/admin`에 추가했다. 분쟁 사유는 구매자가 제기 전에 IPFS 기록으로 남긴다(6.8). 중재 목록은 상품 이름·가격·판매자·구매자·구매 시각과 분쟁 사유 기록을 보이고, 상품 상태 기록은 거래 상세 링크로 확인한다.
 
@@ -576,12 +658,14 @@ seed 인자 (환경 변수): `METADATA_URI`(필수, `ipfs://<CID>`), `CONDITION_
   "seller": "0x...(아티스트)",
   "condition": "아티스트 최초 판매 상품",
   "metadata": "ipfs://<판매 등록 시점의 메타데이터 CID>",
+  "editionId": 1,
   "images": ["<메타데이터 image의 CID>"],
   "createdAt": "ISO 8601"
 }
 ```
 - 같은 `POST /api/ipfs/condition`을 쓴다. 최초 판매인지는 요청 값이 아니라 체인의 NFT 정보로 서버가 정한다: 서명자가 아티스트이고 최초 판매 자격이 남아 있으면(`isPrimarySale`, `BSideEscrow.list`의 `isPrimary` 판정과 같음) 요청의 상태·사진 값은 무시하고 위 기록을 만든다. 그 외에는 재판매 기록이며 입력이 필수다.
 - 대표 이미지는 서버가 `tokenURI`의 메타데이터 JSON을 공개 게이트웨이에서 읽어(`lib/ipfs/gateway.ts`, 15초·64KB 제한) `image`가 `ipfs://<CID>`이면 그 CID를 쓴다. `tokenURI`나 `image`가 `ipfs://<CID>` 형식이 아니거나 메타데이터가 JSON이 아니면 `images`는 빈 배열이다 (서버는 CID가 아닌 주소를 요청하지 않는다, 6.6). 게이트웨이 연결에 실패하면 502로 거부한다 (다시 시도).
+- `editionId`(D16): 에디션 판매글은 이 기록 하나를 판매글로 생긴 모든 거래(서로 다른 NFT)가 쓴다. `tokenId`는 기록을 올릴 때 소유를 확인한 NFT다. 기록 확인(`conditionRecordWarnings`)은 기록에 `editionId`가 있고 거래 NFT의 에디션과 같으면 NFT 번호가 달라도 경고하지 않고, 에디션이 다르면 에디션 경고를 낸다. `editionId`가 없는 기록(이전 형식)은 NFT 번호로 비교한다.
 - 판매 등록 화면: 최초 판매는 상태·사진 입력 칸 대신 안내 문구를 보이고, 업로드 확인 서명 → 최초 판매 상태 기록 작성 → approve → list 순서로 진행한다. 서명은 재판매와 같이 필요하다 (소유자 확인, 남용 방지).
 - 한계 (proposal.md D12): 화면을 거치지 않고 컨트랙트 `list`를 직접 호출하면 임의의 CID로 등록할 수 있다.
 
@@ -827,7 +911,8 @@ seed 인자 (환경 변수): `METADATA_URI`(필수, `ipfs://<CID>`), `CONDITION_
 | 송금 거부 DoS | pull payment, NFT `transferFrom` |
 | 가격 변경 경쟁 | 등록 후 가격 수정 함수 없음 (취소 후 재등록), `msg.value == price` |
 | 자기 거래 | `buy`에서 판매자 본인 구매 거부 |
-| 정책 변경 | TokenInfo setter 없음 |
+| 정책 변경 | 에디션·TokenInfo setter 없음 |
+| 에스크로 전체 승인(`setApprovalForAll`) 남용 | 에스크로가 사용자 지갑에서 NFT를 가져오는 경로는 둘뿐이다: `list()`(호출자가 소유자인 NFT, `NotTokenOwner`)와 `buyPrimary()`(그 아티스트가 연 판매글의 에디션 NFT를, 구매자가 최초 판매가를 낸 경우만). 그 밖에 NFT를 옮기는 경로는 거래 상태 전이뿐이다. 전체 승인으로 다른 사람이 내 NFT를 등록하거나 다른 에디션을 가져갈 수 없다 |
 
 ### 8.2 정책 우회 한계
 
@@ -835,6 +920,7 @@ seed 인자 (환경 변수): `METADATA_URI`(필수, `ipfs://<CID>`), `CONDITION_
 - 정가 보호형이라도 플랫폼 밖에서 추가 금액을 주고받는 것은 막을 수 없다.
 - 아티스트가 다른 지갑으로 NFT를 옮겨 재판매로 등록하면 최초 판매가 고정 규칙을 피할 수 있다. 이 경우에도 재판매 정책(가격 상한)은 적용된다.
 - 가격은 wei 단위로 고정되므로 법정화폐 기준 가치는 ETH 시세에 따라 변한다.
+- 에디션 일련번호와 실물의 연결은 아티스트의 표시(스티커·인쇄)에 맡긴다. 플랫폼은 실물 번호가 토큰 번호와 같은지 확인할 수 없다 (D16, NFC 식별은 Phase 3 검토).
 - NFT는 실물 상품의 정품 여부나 실제 상태를 보장하지 않는다. 상태 기록은 판매자가 등록한 내용이 등록 후 바뀌지 않았음만 보장한다.
 
 ### 8.3 관리자와 분쟁 중재의 한계
@@ -854,9 +940,10 @@ seed 인자 (환경 변수): `METADATA_URI`(필수, `ipfs://<CID>`), `CONDITION_
 ## 9. 테스트 전략
 
 컨트랙트 테스트 (`cd contracts && npx hardhat test`):
-- **BSideNFT**: 아티스트 권한 검사, 활동명 등록(권한 부여·갱신·관리자 전용·0 주소·빈 이름·64바이트 경계·회수 후 기록 유지), 정책별 bps 범위 검증, 빈 URI·0 가격 거부, 정책 불변, `setEscrow` 1회 제한, 에스크로 직접 전송 차단(소유자·대리인, `transferFrom`·`safeTransferFrom`), 최초 판매 자격 판정(외부 전송, 대리인 전송, 에스크로 예치·반환, 거래 완료, 재판매자 예치·반환)
+- **BSideNFT**: 에디션 발행(연속 ID·일련번호·공통 정책·URI, 수량 경계 0·1·100·101, 100개 발행 가스 측정, 토큰별 최초 판매 자격, getTokens의 에디션 값), 아티스트 권한 검사, 활동명 등록(권한 부여·갱신·관리자 전용·0 주소·빈 이름·64바이트 경계·회수 후 기록 유지), 정책별 bps 범위 검증, 빈 URI·0 가격 거부, 정책 불변, `setEscrow` 1회 제한, 에스크로 직접 전송 차단(소유자·대리인, `transferFrom`·`safeTransferFrom`), 최초 판매 자격 판정(외부 전송, 대리인 전송, 에스크로 예치·반환, 거래 완료, 재판매자 예치·반환)
 - **BSideNFT + BSideEscrow 통합**: 실제 에스크로의 `list`·취소·완료를 거칠 때 최초 판매 자격이 4.1의 표대로 바뀌는지
 - **BSideEscrow 상태 전이**: 표 4.3의 모든 전이에 대해 허용 케이스와 거부 케이스(잘못된 호출자, 잘못된 상태)
+- **에디션 판매글 (D16)**: 열기(아티스트·CID·없는 에디션·승인 없음·중복·살 수 있는 NFT 없음), 구매(가장 앞 번호, LOCKED 거래·이벤트·saleId, 금액·본인·없는 판매글, 외부 이전·낱개 등록 번호 건너뛰기, 품절, 승인 끈 뒤 실패), 이후 흐름(수령 승인 정산·로열티 없음, 판매자 환불·분쟁 환불 번호 재판매, 기한 정산), 닫기(아티스트만, 닫힌 뒤 구매 불가, 다시 열기), 일괄 정산(조건 맞는 거래만 정산·나머지 건너뛰기, NothingToClaim, 0·101건 거부, 100건 가스), 마지막 번호 구매 가스, 자금 보존
 - **기한 경계**: Hardhat 시간 조작으로 `deadline − 1`, `deadline`, `deadline + 1` 시점의 분쟁 제기와 자동 정산 검증
 - **가격 규칙**: 최초 판매가 일치, 상한 경계값(정확히 상한, 상한 + 1 wei), 아티스트 재판매
 - **정산**: 로열티 계산(소수점 버림), 판매자가 아티스트인 경우 로열티 0, 금액 합계 일치
@@ -864,7 +951,7 @@ seed 인자 (환경 변수): `METADATA_URI`(필수, `ipfs://<CID>`), `CONDITION_
 - **NFT 전송**: 수신 기능 없는 컨트랙트 구매자에게도 정산이 완료되는지, 에스크로로 `safeTransferFrom` 직접 전송 시 거부되는지
 
 프론트엔드:
-- `npm test`: `lib/domain` 순수 함수 단위 테스트 (`tests/domain/*.test.ts`, Node 내장 `node:test` + `tsx`, 블록체인·네트워크 불필요). 가격 규칙·정책 수치 경계, ETH 변환, 활동명 바이트 길이, 업로드 입력 확인, 서명 문장(용도·번호·체인·시각별로 달라짐), 상태 기록 해석, 모순 경고, 분쟁 사유 입력·기록 해석, AI 요약 사실 목록·숫자 확인
+- `npm test`: `lib/domain` 순수 함수 단위 테스트 (`tests/domain/*.test.ts`, Node 내장 `node:test` + `tsx`, 블록체인·네트워크 불필요). 가격 규칙·정책 수치 경계, 에디션 발행 수량·일련번호 표시, ETH 변환, 활동명 바이트 길이, 업로드 입력 확인, 서명 문장(용도·번호·체인·시각별로 달라짐), 상태 기록 해석, 모순 경고, 분쟁 사유 입력·기록 해석, AI 요약 사실 목록·숫자 확인
 - `npm test`의 `tests/tx/txErrorCoverage.test.ts`: 두 컨트랙트 ABI의 모든 custom error에 한국어 문구가 있는지 (MetaMask가 감싼 오류 모양으로 확인)
 - `npm run test:tx`: 포트 8546에 Hardhat 노드를 띄우고 `contracts/artifacts` 바이트코드로 새로 배포해, 일부러 실패하는 호출의 오류를 `toTxErrorMessage`에 넣어 문구를 확인한다 (권한·입력·가격 규칙·상태별 거부·기한 경계·중복 중재·잔액 부족·MetaMask가 감싼 오류). `deployment.json`은 건드리지 않는다. ethers의 같은 요청 결과 재사용(`cacheTimeout`)을 끈다
 - `npm run test:api`: 실행 중인 서버(기본 `localhost:3000`, `API_BASE_URL`)의 업로드·AI·권한 API에 임의 지갑으로 서명해 요청하고, Pinata 업로드·Gemini 호출 전에 거부되는지 확인한다 (서명 없음·주소 불일치·번호 불일치·다른 체인·다른 용도 서명 재사용·만료·미래 시각, 권한 없음, 없는 NFT·거래, 요청 크기). 권한이 있는 지갑이 필요한 형식 검사(사진 바이트 판별 등)는 다루지 않는다. 대상이 체인에 없으면 403 대신 400으로 확인한다

@@ -6,7 +6,7 @@ import "server-only";
  */
 import { DEPLOYMENT } from "@/lib/contracts";
 import { isSameAddress } from "@/lib/domain/format";
-import { LISTING_STATUSES, POLICIES, type Listing, type Token } from "@/lib/domain/types";
+import { LISTING_STATUSES, POLICIES, type Listing, type PrimarySale, type Token } from "@/lib/domain/types";
 
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 const ESCROW_ADDRESS = DEPLOYMENT.contracts.BSideEscrow.address;
@@ -19,6 +19,9 @@ export interface RawTokenView {
   info: { artist: string; initialPrice: bigint; policy: bigint; policyBps: bigint };
   primaryEnded: boolean;
   tokenURI: string;
+  editionId: bigint;
+  serial: bigint;
+  editionSize: bigint;
 }
 
 /** BSideEscrow.getListings 항목 */
@@ -36,6 +39,23 @@ export interface RawListingView {
     lockedAt: bigint;
     closedAt: bigint;
   };
+  /** 에디션 최초 판매글 ID (일반 판매 등록이면 0) */
+  saleId: bigint;
+}
+
+/** BSideEscrow.getPrimarySales 항목 */
+export interface RawPrimarySaleView {
+  saleId: bigint;
+  sale: {
+    editionId: bigint;
+    artist: string;
+    price: bigint;
+    conditionCID: string;
+    open: boolean;
+    openedAt: bigint;
+    closedAt: bigint;
+  };
+  available: bigint;
 }
 
 /** 컨트랙트 enum 값(순서) → 도메인 문자열 */
@@ -56,6 +76,7 @@ export function toToken(raw: RawTokenView): Token {
     policyBps: Number(raw.info.policyBps),
     primaryEnded: raw.primaryEnded,
     tokenURI: raw.tokenURI,
+    edition: { id: Number(raw.editionId), serial: Number(raw.serial), size: Number(raw.editionSize) },
   };
 }
 
@@ -76,5 +97,21 @@ export function toListing(raw: RawListingView, confirmPeriod: number): Listing {
     lockedAt,
     closedAt: l.closedAt === ZERO ? null : Number(l.closedAt),
     deadline: lockedAt === null ? null : lockedAt + confirmPeriod,
+    saleId: raw.saleId === ZERO ? null : Number(raw.saleId),
+  };
+}
+
+export function toPrimarySale(raw: RawPrimarySaleView): PrimarySale {
+  const s = raw.sale;
+  return {
+    saleId: Number(raw.saleId),
+    editionId: Number(s.editionId),
+    artist: s.artist,
+    price: s.price,
+    conditionCID: s.conditionCID,
+    open: s.open,
+    openedAt: Number(s.openedAt),
+    closedAt: s.closedAt === ZERO ? null : Number(s.closedAt),
+    available: Number(raw.available),
   };
 }

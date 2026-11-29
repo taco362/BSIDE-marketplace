@@ -25,6 +25,7 @@ export function token(overrides: Partial<Token> = {}): Token {
     policyBps: 12_000,
     primaryEnded: false,
     tokenURI: `ipfs://${CID_A}`,
+    edition: { id: 1, serial: 1, size: 1 },
     ...overrides,
   };
 }
@@ -43,6 +44,7 @@ export function listing(overrides: Partial<Listing> = {}): Listing {
     lockedAt: 2_000,
     closedAt: 3_000,
     deadline: 2_300,
+    saleId: null,
     ...overrides,
   };
 }

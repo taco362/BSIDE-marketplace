@@ -3,17 +3,23 @@ import { notFound } from "next/navigation";
 import { TokenSummary } from "@/components/token/TokenSummary";
 import { getMarketReader } from "@/lib/data";
 import { getConditionRecord, getPriorConditions } from "@/lib/data/ipfs/conditionRecords";
+import { getTokenImage, getTokenName } from "@/lib/data/ipfs/tokenMetadata";
 import { tradeEventAddresses } from "@/lib/domain/account";
 import { primarySaleState } from "@/lib/domain/policy";
+import { totalRoyalty } from "@/lib/domain/tracklist";
 import { TokenAiSummary } from "./_components/TokenAiSummary";
-import { TokenListingsTable } from "./_components/TokenListingsTable";
+import { TokenHeader } from "./_components/TokenHeader";
+import { TokenTracklist } from "./_components/TokenTracklist";
 import { TradeTimeline, type ConditionRecordMap, type PriorConditionMap } from "./_components/TradeTimeline";
 
-/** NFT 정보, 재판매 정책, 플랫폼 거래 이력 (판매 등록마다 그때의 상품 상태 기록 표시, U4) */
+/**
+ * NFT 정보, 재판매 정책, 플랫폼 거래 이력 (판매 등록마다 그때의 상품 상태 기록 표시, U4)
+ * 머리는 대표 이미지와 상품 이름, 거래 목록은 A면·B면 트랙리스트 (architecture.md 3.3)
+ */
 export default function TokenPage({ params }: PageProps<"/tokens/[tokenId]">) {
   return (
     <main>
-      <Suspense fallback={<p className="text-sm text-zinc-500">불러오는 중…</p>}>
+      <Suspense fallback={<p className="text-sm text-ink-soft">불러오는 중…</p>}>
         <TokenDetail params={params} />
       </Suspense>
     </main>
@@ -44,12 +50,25 @@ async function TokenDetail({ params }: Pick<PageProps<"/tokens/[tokenId]">, "par
   const accounts = await reader.getAccounts([
     token.artist,
     token.inEscrow ? null : token.owner,
+    ...listings.map((l) => l.seller),
     ...tradeEventAddresses(history.events),
   ]);
+  // 로열티 합계는 창작자 상생형일 때만 보인다
+  const royalty = token.policy === "Royalty" ? totalRoyalty(history.events) : null;
 
   return (
-    <div className="flex flex-col gap-8">
-      <h1 className="text-2xl font-semibold">NFT #{token.tokenId}</h1>
+    <div className="flex flex-col gap-12">
+      <TokenHeader
+        token={token}
+        accounts={accounts}
+        name={getTokenName(token.tokenURI)}
+        image={getTokenImage(token.tokenURI)}
+      />
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-lg font-semibold">플랫폼 거래</h2>
+        <TokenTracklist listings={listings} accounts={accounts} royalty={royalty} />
+      </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">NFT 정보</h2>
@@ -62,14 +81,10 @@ async function TokenDetail({ params }: Pick<PageProps<"/tokens/[tokenId]">, "par
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">플랫폼 거래</h2>
-        <TokenListingsTable listings={listings} />
-      </section>
-
-      <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">거래 이력</h2>
         <TradeTimeline
           tokenId={token.tokenId}
+          editionId={token.edition.id}
           history={history}
           accounts={accounts}
           conditionRecords={conditionRecords}

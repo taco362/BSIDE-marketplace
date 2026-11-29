@@ -53,18 +53,23 @@ describe("트랜잭션 오류 안내 문구 (로컬 노드)", () => {
   let tokenId: number;
   let listingId: number;
 
-  it("발행 권한 없음 / 활동명 빈칸 / 정책 수치 범위", async () => {
+  it("발행 권한 없음 / 활동명 빈칸 / 정책 수치 범위 / 발행 수량 범위", async () => {
     const { nft, other, admin, artist } = chain;
-    assert.match(await message(() => as(nft, other).getFunction("mint")(URI, PRICE, 0, 12_000)), /권한이 없습니다/);
+    assert.match(await message(() => as(nft, other).getFunction("mint")(URI, PRICE, 0, 12_000, 1)), /권한이 없습니다/);
     assert.match(await message(() => as(nft, other).getFunction("registerArtist")(other.address, "x")), /권한이 없습니다/);
     assert.equal(await message(() => as(nft, admin).getFunction("registerArtist")(other.address, "")), "활동명을 입력하세요.");
     assert.match(
-      await message(() => as(nft, artist).getFunction("mint")(URI, PRICE, 0, 16_000)),
+      await message(() => as(nft, artist).getFunction("mint")(URI, PRICE, 0, 16_000, 1)),
       /정책 수치가 허용 범위를 벗어났습니다/,
     );
-    assert.equal(await message(() => as(nft, artist).getFunction("mint")("", PRICE, 0, 12_000)), "메타데이터 URI가 비어 있습니다.");
+    assert.equal(await message(() => as(nft, artist).getFunction("mint")("", PRICE, 0, 12_000, 1)), "메타데이터 URI가 비어 있습니다.");
 
-    await ok(() => as(nft, artist).getFunction("mint")(URI, PRICE, 0, 12_000)); // 정가 보호형 120%
+    assert.equal(
+      await message(() => as(nft, artist).getFunction("mint")(URI, PRICE, 0, 12_000, 101)),
+      "발행 수량은 1~100개여야 합니다.",
+    );
+
+    await ok(() => as(nft, artist).getFunction("mint")(URI, PRICE, 0, 12_000, 1)); // 정가 보호형 120%
     tokenId = Number(await nft.getFunction("totalMinted")());
   });
 
@@ -160,6 +165,50 @@ describe("트랜잭션 오류 안내 문구 (로컬 노드)", () => {
     assert.equal(
       await message(() => as(escrow, poor).getFunction("buy")(listing, { value: parseEther("0.12") })),
       "지갑 잔액이 부족합니다 (가격 + 가스비).",
+    );
+  });
+
+  it("에디션 판매글: 승인 없이 열기 / 아티스트 본인 구매 / 기한 전 일괄 정산 / 남은 NFT 없음 / 닫힌 판매글 (D16)", async () => {
+    const { nft, escrow, artist, buyer, other } = chain;
+    await ok(() => as(nft, artist).getFunction("mint")(URI, PRICE, 2, 0, 2)); // 자유 거래형 2개
+    const editionId = Number(await nft.getFunction("totalEditions")());
+    await ok(() => as(nft, artist).getFunction("setApprovalForAll")(chain.escrow.target, false));
+    assert.match(
+      await message(() => as(escrow, artist).getFunction("openPrimarySale")(editionId, CID)),
+      /에스크로 사용 승인이 필요합니다/,
+    );
+    assert.match(
+      await message(() => as(escrow, other).getFunction("openPrimarySale")(editionId, CID)),
+      /에디션을 발행한 아티스트만/,
+    );
+    await ok(() => as(nft, artist).getFunction("setApprovalForAll")(chain.escrow.target, true));
+    await ok(() => as(escrow, artist).getFunction("openPrimarySale")(editionId, CID));
+    const saleId = Number(await escrow.getFunction("saleCount")());
+
+    assert.equal(
+      await message(() => as(escrow, artist).getFunction("buyPrimary")(saleId, { value: PRICE })),
+      "자신이 등록한 상품은 구매할 수 없습니다.",
+    );
+    await ok(() => as(escrow, buyer).getFunction("buyPrimary")(saleId, { value: PRICE }));
+    await ok(() => as(escrow, other).getFunction("buyPrimary")(saleId, { value: PRICE }));
+    const lastId = await lastListingId();
+    assert.match(
+      await message(() => as(escrow, artist).getFunction("claimAfterTimeoutBatch")([lastId - 1, lastId])),
+      /정산 청구할 수 있는 거래가 없습니다/,
+    ); // 기한 전
+    assert.match(
+      await message(() => as(escrow, artist).getFunction("claimAfterTimeoutBatch")([])),
+      /1~100건입니다 \(요청 0건\)/,
+    );
+    assert.match(
+      await message(() => as(escrow, buyer).getFunction("buyPrimary")(saleId, { value: PRICE })),
+      /지금 구매할 수 있는 NFT가 없습니다/,
+    );
+    await ok(() => as(escrow, artist).getFunction("closePrimarySale")(saleId));
+    assert.match(await message(() => as(escrow, buyer).getFunction("buyPrimary")(saleId, { value: PRICE })), /닫힌 판매글/);
+    assert.equal(
+      await message(() => as(escrow, buyer).getFunction("buyPrimary")(999, { value: PRICE })),
+      "판매글 #999을(를) 찾을 수 없습니다.",
     );
   });
 

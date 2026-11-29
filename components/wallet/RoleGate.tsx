@@ -25,7 +25,7 @@ export function RoleGate({
         allowed.some((a) => isSameAddress(a, account)) ? (
           children
         ) : (
-          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+          <p className="notice-warn">
             {deniedMessage}
           </p>
         )

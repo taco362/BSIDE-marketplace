@@ -8,6 +8,7 @@ import type {
   AccountProfile,
   Listing,
   ListingWithToken,
+  PrimarySaleWithToken,
   Token,
   TokenHistory,
 } from "@/lib/domain/types";
@@ -41,4 +42,14 @@ export interface MarketReader {
   // ── Phase 2: 분쟁 중재 ──
   /** 분쟁 중(DISPUTED)인 거래와 토큰 정보. 거래 ID 오름차순(오래 기다린 거래부터) */
   getDisputedListings(): Promise<ListingWithToken[]>;
+
+  // ── 에디션 최초 판매글 (D16, E2) ──
+  /** 열려 있는 판매글. 판매글 ID 내림차순(최근 순) */
+  getOpenPrimarySales(): Promise<PrimarySaleWithToken[]>;
+  /** 판매글 1건. 없으면 null */
+  getPrimarySale(saleId: number): Promise<PrimarySaleWithToken | null>;
+  /** 해당 아티스트가 연 판매글 (닫힌 것 포함). 판매글 ID 내림차순 */
+  getPrimarySalesByArtist(artist: string): Promise<PrimarySaleWithToken[]>;
+  /** 판매글에서 생긴 거래. 거래 ID 내림차순 */
+  getListingsBySale(saleId: number): Promise<ListingWithToken[]>;
 }

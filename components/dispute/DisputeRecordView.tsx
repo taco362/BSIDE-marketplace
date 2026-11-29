@@ -14,7 +14,7 @@ export async function DisputeRecordView({ result }: { result: Promise<DisputeRec
   if (r.status === "none") {
     return (
       <Box>
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-ink-soft">
           분쟁 사유 기록이 없습니다. 사유 기록 기능 이전에 제기되었거나 화면을 거치지 않고 제기된 분쟁입니다.
         </p>
       </Box>
@@ -23,7 +23,7 @@ export async function DisputeRecordView({ result }: { result: Promise<DisputeRec
   if (r.status === "unavailable") {
     return (
       <Box>
-        <p className="text-sm text-amber-700 dark:text-amber-400">분쟁 사유 기록을 불러오지 못했습니다. 잠시 후 새로고침하세요.</p>
+        <p className="text-sm text-danger">분쟁 사유 기록을 불러오지 못했습니다. 잠시 후 새로고침하세요.</p>
       </Box>
     );
   }
@@ -32,9 +32,9 @@ export async function DisputeRecordView({ result }: { result: Promise<DisputeRec
   return (
     <Box>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-zinc-500">사유</dt>
+        <dt className="text-ink-soft">사유</dt>
         <dd className="font-medium">{disputeReasonLabel(record.reason)}</dd>
-        <dt className="text-zinc-500">설명</dt>
+        <dt className="text-ink-soft">설명</dt>
         <dd className="whitespace-pre-wrap break-words">{record.description || "없음"}</dd>
       </dl>
       {record.images.length > 0 && (
@@ -48,14 +48,14 @@ export async function DisputeRecordView({ result }: { result: Promise<DisputeRec
                   src={ipfsToUrl(image)}
                   alt={`구매자 사진 ${i + 1}`}
                   loading="lazy"
-                  className="h-24 w-24 rounded-lg border border-zinc-200 bg-zinc-100 object-cover dark:border-zinc-800 dark:bg-zinc-900"
+                  className="h-24 w-24 rounded-md border border-zinc-200 bg-zinc-100 object-cover dark:border-zinc-800 dark:bg-zinc-900"
                 />
               </a>
             </li>
           ))}
         </ul>
       )}
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-ink-soft">
         작성 {formatCreatedAt(record.createdAt)} · 원본 기록 <IpfsLink uri={cid} />
       </p>
     </Box>
@@ -66,14 +66,14 @@ export async function DisputeRecordView({ result }: { result: Promise<DisputeRec
 export function DisputeRecordFallback() {
   return (
     <Box>
-      <p className="text-sm text-zinc-500">분쟁 사유 불러오는 중…</p>
+      <p className="text-sm text-ink-soft">분쟁 사유 불러오는 중…</p>
     </Box>
   );
 }
 
 function Box({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-red-200 p-3 dark:border-red-900">{children}</div>
+    <div className="flex flex-col gap-2 rounded-md border border-danger/50 p-3">{children}</div>
   );
 }
 

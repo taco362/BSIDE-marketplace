@@ -14,12 +14,12 @@ const TODO: Record<Role, Partial<Record<ListingStatus, string>>> = {
 /** 판매 또는 구매 거래 목록 */
 export function MyListingsTable({ items, role }: { items: ListingWithToken[]; role: Role }) {
   if (items.length === 0) {
-    return <p className="text-sm text-zinc-500">{role === "seller" ? "판매" : "구매"} 거래가 없습니다.</p>;
+    return <p className="text-sm text-ink-soft">{role === "seller" ? "판매" : "구매"} 거래가 없습니다.</p>;
   }
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[32rem] text-left text-sm">
-        <thead className="text-zinc-500">
+        <thead className="text-ink-soft">
           <tr className="border-b border-zinc-200 dark:border-zinc-800">
             <th className="py-2 pr-4 font-normal">거래</th>
             <th className="py-2 pr-4 font-normal">NFT</th>
@@ -47,7 +47,7 @@ export function MyListingsTable({ items, role }: { items: ListingWithToken[]; ro
               <td className="py-2 pr-4">
                 <ListingStatusBadge status={listing.status} />
               </td>
-              <td className="py-2 text-zinc-500">{TODO[role][listing.status] ?? "—"}</td>
+              <td className="py-2 text-ink-soft">{TODO[role][listing.status] ?? "—"}</td>
             </tr>
           ))}
         </tbody>

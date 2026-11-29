@@ -47,7 +47,7 @@ async function deployFixture() {
 type Ctx = Awaited<ReturnType<typeof deployFixture>>;
 
 async function mint(ctx: Ctx, policy: number, bps: number, price = PRICE): Promise<bigint> {
-  await ctx.nft.connect(ctx.artist).mint(URI, price, policy, bps);
+  await ctx.nft.connect(ctx.artist).mint(URI, price, policy, bps, 1);
   return ctx.nft.totalMinted();
 }
 
@@ -714,8 +714,12 @@ describe("BSideEscrow", () => {
       expect([...new Set(writeFunctions)].sort()).to.deep.equal(
         [
           "buy",
+          "buyPrimary", // 에디션 최초 판매글 (구매자 결제 → 거래 생성, 자금은 일반 거래와 같이 예치)
           "cancelListing",
+          "closePrimarySale",
+          "openPrimarySale",
           "claimAfterTimeout",
+          "claimAfterTimeoutBatch", // 판매자 본인 거래만 정산 (일반 정산과 같은 결과)
           "confirmReceipt",
           "grantRole",
           "list",
@@ -954,6 +958,327 @@ describe("BSideEscrow", () => {
       expect(await ctx.escrow.getListings(2n, 100n)).to.have.length(2);
       expect(await ctx.escrow.getListings(4n, 1n)).to.have.length(0);
       expect(await ctx.escrow.getListings(0n, 0n)).to.have.length(0);
+    });
+  });
+
+  describe("에디션 최초 판매글 (D16, E2)", () => {
+    /** 아티스트가 에디션(기본 5개, 창작자 상생형 5%)을 발행하고 에스크로 전체 승인까지 한 상태 */
+    async function editionFixture() {
+      const ctx = await deployFixture();
+      await ctx.nft.connect(ctx.artist).mint(URI, PRICE, Royalty, 500, 5); // 토큰 #1~#5, 에디션 #1
+      await ctx.nft.connect(ctx.artist).setApprovalForAll(ctx.escrowAddress, true);
+      return ctx;
+    }
+
+    async function openedFixture() {
+      const ctx = await editionFixture();
+      await ctx.escrow.connect(ctx.artist).openPrimarySale(1n, CID);
+      return { ...ctx, saleId: 1n };
+    }
+
+    async function buyOne(ctx: Ctx, buyer: Signer, saleId = 1n): Promise<{ listingId: bigint; tokenId: bigint }> {
+      await ctx.escrow.connect(buyer).buyPrimary(saleId, { value: PRICE });
+      const listingId = await ctx.escrow.listingCount();
+      return { listingId, tokenId: (await getListing(ctx, listingId)).tokenId };
+    }
+
+    async function saleView(ctx: Ctx, saleId: bigint) {
+      const [view] = await ctx.escrow.getPrimarySales(saleId - 1n, 1n);
+      return view;
+    }
+
+    describe("판매글 열기", () => {
+      it("아티스트가 열면 판매가는 에디션 최초 판매가로 고정되고, 남은 개수가 계산된다", async () => {
+        const ctx = await networkHelpers.loadFixture(editionFixture);
+        await expect(ctx.escrow.connect(ctx.artist).openPrimarySale(1n, CID))
+          .to.emit(ctx.escrow, "PrimarySaleOpened")
+          .withArgs(1n, 1n, ctx.artist.address, PRICE, CID);
+
+        expect(await ctx.escrow.saleCount()).to.equal(1n);
+        expect(await ctx.escrow.openSaleOf(1n)).to.equal(1n);
+        const view = await saleView(ctx, 1n);
+        expect(view.sale.artist).to.equal(ctx.artist.address);
+        expect(view.sale.price).to.equal(PRICE);
+        expect(view.sale.conditionCID).to.equal(CID);
+        expect(view.sale.open).to.equal(true);
+        expect(view.available).to.equal(5n);
+        // 판매글을 열어도 NFT는 아티스트 지갑에 그대로 있다
+        expect(await ctx.nft.ownerOf(1n)).to.equal(ctx.artist.address);
+      });
+
+      it("에디션 아티스트가 아니면, 상태 기록이 비었으면, 없는 에디션이면 거부된다", async () => {
+        const ctx = await networkHelpers.loadFixture(editionFixture);
+        await expect(ctx.escrow.connect(ctx.other).openPrimarySale(1n, CID)).to.be.revertedWithCustomError(
+          ctx.escrow,
+          "NotEditionArtist",
+        );
+        await expect(ctx.escrow.connect(ctx.artist).openPrimarySale(1n, "")).to.be.revertedWithCustomError(
+          ctx.escrow,
+          "EmptyConditionCID",
+        );
+        await expect(ctx.escrow.connect(ctx.artist).openPrimarySale(9n, CID))
+          .to.be.revertedWithCustomError(ctx.nft, "EditionNotFound")
+          .withArgs(9n);
+      });
+
+      it("에스크로 전체 승인이 없으면 거부된다", async () => {
+        const ctx = await networkHelpers.loadFixture(editionFixture);
+        await ctx.nft.connect(ctx.artist).setApprovalForAll(ctx.escrowAddress, false);
+        await expect(ctx.escrow.connect(ctx.artist).openPrimarySale(1n, CID)).to.be.revertedWithCustomError(
+          ctx.escrow,
+          "EscrowNotApproved",
+        );
+      });
+
+      it("같은 에디션에 열린 판매글이 있으면 또 열 수 없다", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        await expect(ctx.escrow.connect(ctx.artist).openPrimarySale(1n, CID))
+          .to.be.revertedWithCustomError(ctx.escrow, "SaleAlreadyOpen")
+          .withArgs(1n, 1n);
+      });
+
+      it("살 수 있는 NFT가 없으면(모두 외부로 보냄) 열 수 없다", async () => {
+        const ctx = await networkHelpers.loadFixture(editionFixture);
+        for (let id = 1n; id <= 5n; id++) {
+          await ctx.nft.connect(ctx.artist).transferFrom(ctx.artist.address, ctx.other.address, id);
+        }
+        await expect(ctx.escrow.connect(ctx.artist).openPrimarySale(1n, CID))
+          .to.be.revertedWithCustomError(ctx.escrow, "NoAvailableToken")
+          .withArgs(1n);
+      });
+    });
+
+    describe("구매", () => {
+      it("남은 번호 중 가장 앞 번호를 받고, 구매자 한 명짜리 LOCKED 거래가 생긴다", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        await expect(ctx.escrow.connect(ctx.buyer).buyPrimary(1n, { value: PRICE }))
+          .to.emit(ctx.escrow, "Listed")
+          .withArgs(1n, 1n, ctx.artist.address, PRICE, CID, true)
+          .and.to.emit(ctx.escrow, "Purchased")
+          .withArgs(1n, 1n, ctx.buyer.address)
+          .and.to.emit(ctx.escrow, "PrimarySold")
+          .withArgs(1n, 1n, 1n, ctx.buyer.address);
+
+        const l = await getListing(ctx, 1n);
+        expect(l.tokenId).to.equal(1n);
+        expect(l.seller).to.equal(ctx.artist.address);
+        expect(l.buyer).to.equal(ctx.buyer.address);
+        expect(l.status).to.equal(LOCKED);
+        expect(l.isPrimary).to.equal(true);
+        expect(l.conditionCID).to.equal(CID);
+        expect(l.lockedAt).to.equal(l.listedAt);
+        expect(await ctx.nft.ownerOf(1n)).to.equal(ctx.escrowAddress);
+        expect(await ctx.nft.isPrimaryAvailable(1n)).to.equal(true); // 에스크로 예치는 자격 유지 (D9)
+
+        expect(await ctx.escrow.saleOfListing(1n)).to.equal(1n);
+        expect((await ctx.escrow.getListings(0n, 1n))[0].saleId).to.equal(1n);
+
+        const second = await buyOne(ctx, ctx.otherBuyer);
+        expect(second.tokenId).to.equal(2n);
+        expect((await saleView(ctx, 1n)).available).to.equal(3n);
+      });
+
+      it("결제 금액이 다르거나, 아티스트 본인이거나, 없는 판매글이면 거부된다", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        await expect(ctx.escrow.connect(ctx.buyer).buyPrimary(1n, { value: PRICE - 1n }))
+          .to.be.revertedWithCustomError(ctx.escrow, "IncorrectPayment")
+          .withArgs(PRICE, PRICE - 1n);
+        await expect(ctx.escrow.connect(ctx.artist).buyPrimary(1n, { value: PRICE })).to.be.revertedWithCustomError(
+          ctx.escrow,
+          "SelfPurchase",
+        );
+        await expect(ctx.escrow.connect(ctx.buyer).buyPrimary(2n, { value: PRICE }))
+          .to.be.revertedWithCustomError(ctx.escrow, "SaleNotFound")
+          .withArgs(2n);
+      });
+
+      it("외부로 보낸 번호와 따로 판매 등록한 번호는 건너뛴다", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        await ctx.nft.connect(ctx.artist).transferFrom(ctx.artist.address, ctx.other.address, 1n); // 자격 종료
+        await ctx.escrow.connect(ctx.artist).list(2n, PRICE, CID); // 낱개 최초 판매 등록 (에스크로 보관)
+        expect((await saleView(ctx, 1n)).available).to.equal(3n);
+        expect((await buyOne(ctx, ctx.buyer)).tokenId).to.equal(3n);
+      });
+
+      it("모두 팔리면 SoldOut", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        for (let i = 0; i < 5; i++) await buyOne(ctx, ctx.buyer);
+        expect((await saleView(ctx, 1n)).available).to.equal(0n);
+        await expect(ctx.escrow.connect(ctx.buyer).buyPrimary(1n, { value: PRICE }))
+          .to.be.revertedWithCustomError(ctx.escrow, "SoldOut")
+          .withArgs(1n);
+      });
+
+      it("판매글을 연 뒤 아티스트가 승인을 끄면 구매가 실패한다 (거래는 생기지 않음)", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        await ctx.nft.connect(ctx.artist).setApprovalForAll(ctx.escrowAddress, false);
+        await expect(ctx.escrow.connect(ctx.buyer).buyPrimary(1n, { value: PRICE })).to.be.revertedWithCustomError(
+          ctx.nft,
+          "ERC721InsufficientApproval",
+        );
+        expect(await ctx.escrow.listingCount()).to.equal(0n);
+      });
+    });
+
+    describe("구매 후 흐름은 일반 거래와 같다", () => {
+      it("수령 승인: 아티스트가 전액 받고(최초 판매 로열티 없음), 구매자가 NFT를 받고 최초 판매 자격이 끝난다", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        const { listingId, tokenId } = await buyOne(ctx, ctx.buyer);
+        await expect(ctx.escrow.connect(ctx.buyer).confirmReceipt(listingId))
+          .to.emit(ctx.escrow, "Completed")
+          .withArgs(listingId, tokenId, ctx.artist.address, ctx.buyer.address, PRICE, 0n, CID);
+        expect(await ctx.escrow.pendingWithdrawals(ctx.artist.address)).to.equal(PRICE);
+        expect(await ctx.nft.ownerOf(tokenId)).to.equal(ctx.buyer.address);
+        expect(await ctx.nft.isPrimaryAvailable(tokenId)).to.equal(false);
+      });
+
+      it("판매자 환불로 돌아온 번호는 같은 판매글에서 다시 가장 앞 번호로 팔린다", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        const first = await buyOne(ctx, ctx.buyer); // #1
+        await buyOne(ctx, ctx.buyer); // #2
+        await ctx.escrow.connect(ctx.artist).refundBySeller(first.listingId);
+        expect(await ctx.nft.ownerOf(1n)).to.equal(ctx.artist.address);
+        expect(await ctx.escrow.pendingWithdrawals(ctx.buyer.address)).to.equal(PRICE);
+        expect((await saleView(ctx, 1n)).available).to.equal(4n);
+        expect((await buyOne(ctx, ctx.otherBuyer)).tokenId).to.equal(1n);
+      });
+
+      it("분쟁 환불로 돌아온 번호도 다시 팔린다. 기한 경과 후 정산 청구도 된다", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        const disputed = await buyOne(ctx, ctx.buyer); // #1
+        const timed = await buyOne(ctx, ctx.otherBuyer); // #2
+        await ctx.escrow.connect(ctx.buyer).openDispute(disputed.listingId);
+        await ctx.escrow.connect(ctx.admin).resolveDispute(disputed.listingId, true);
+        expect((await buyOne(ctx, ctx.other)).tokenId).to.equal(1n);
+
+        await time.increase(CONFIRM_PERIOD);
+        await ctx.escrow.connect(ctx.artist).claimAfterTimeout(timed.listingId);
+        expect(await ctx.nft.ownerOf(2n)).to.equal(ctx.otherBuyer.address);
+      });
+    });
+
+    describe("판매글 닫기", () => {
+      it("아티스트만 닫을 수 있고, 닫으면 구매할 수 없지만 이미 생긴 거래는 계속된다. 다시 열 수 있다", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        const { listingId } = await buyOne(ctx, ctx.buyer);
+
+        await expect(ctx.escrow.connect(ctx.other).closePrimarySale(1n)).to.be.revertedWithCustomError(
+          ctx.escrow,
+          "NotEditionArtist",
+        );
+        await expect(ctx.escrow.connect(ctx.artist).closePrimarySale(1n))
+          .to.emit(ctx.escrow, "PrimarySaleClosed")
+          .withArgs(1n);
+        expect(await ctx.escrow.openSaleOf(1n)).to.equal(0n);
+        const view = await saleView(ctx, 1n);
+        expect(view.sale.open).to.equal(false);
+        expect(view.sale.closedAt > 0n).to.equal(true);
+        expect(view.available).to.equal(0n);
+
+        await expect(ctx.escrow.connect(ctx.buyer).buyPrimary(1n, { value: PRICE }))
+          .to.be.revertedWithCustomError(ctx.escrow, "SaleNotOpen")
+          .withArgs(1n);
+        await expect(ctx.escrow.connect(ctx.artist).closePrimarySale(1n))
+          .to.be.revertedWithCustomError(ctx.escrow, "SaleNotOpen")
+          .withArgs(1n);
+
+        await ctx.escrow.connect(ctx.buyer).confirmReceipt(listingId);
+        await ctx.escrow.connect(ctx.artist).openPrimarySale(1n, CID);
+        expect(await ctx.escrow.openSaleOf(1n)).to.equal(2n);
+        expect((await saleView(ctx, 2n)).available).to.equal(4n);
+      });
+    });
+
+    describe("기한 경과 일괄 정산 청구 claimAfterTimeoutBatch", () => {
+      it("기한이 지난 내 거래만 정산하고, 수령 승인된·분쟁 중·기한 전·남의 거래·없는 ID·중복은 건너뛴다", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        const a = await buyOne(ctx, ctx.buyer); // 기한 경과 → 정산
+        const b = await buyOne(ctx, ctx.otherBuyer); // 기한 경과 → 정산
+        const confirmed = await buyOne(ctx, ctx.buyer); // 구매자가 이미 수령 승인
+        const disputed = await buyOne(ctx, ctx.other); // 분쟁 중
+        await ctx.escrow.connect(ctx.buyer).confirmReceipt(confirmed.listingId);
+        await ctx.escrow.connect(ctx.other).openDispute(disputed.listingId);
+        await time.increase(CONFIRM_PERIOD);
+        const late = await buyOne(ctx, ctx.buyer); // 기한 전
+        const resale = await lockedResale(ctx); // 다른 판매자(reseller)의 거래, 아직 기한 전
+        await time.increase(CONFIRM_PERIOD); // resale·late도 기한 경과
+
+        const ids = [a.listingId, b.listingId, confirmed.listingId, disputed.listingId, resale.listingId, 999n, a.listingId];
+        await expect(ctx.escrow.connect(ctx.artist).claimAfterTimeoutBatch(ids))
+          .to.emit(ctx.escrow, "Completed")
+          .withArgs(a.listingId, a.tokenId, ctx.artist.address, ctx.buyer.address, PRICE, 0n, CID);
+
+        expect((await getListing(ctx, a.listingId)).status).to.equal(COMPLETED);
+        expect((await getListing(ctx, b.listingId)).status).to.equal(COMPLETED);
+        expect((await getListing(ctx, disputed.listingId)).status).to.equal(DISPUTED);
+        expect((await getListing(ctx, late.listingId)).status).to.equal(LOCKED); // 목록에 없음
+        expect((await getListing(ctx, resale.listingId)).status).to.equal(LOCKED); // 남의 거래
+        expect(await ctx.nft.ownerOf(a.tokenId)).to.equal(ctx.buyer.address);
+        expect(await ctx.nft.ownerOf(b.tokenId)).to.equal(ctx.otherBuyer.address);
+        // 수령 승인 1건 + 일괄 정산 2건 + lockedResale 준비 중 완료된 다른 NFT의 최초 판매 1건
+        expect(await ctx.escrow.pendingWithdrawals(ctx.artist.address)).to.equal(PRICE * 4n);
+      });
+
+      it("정산할 거래가 하나도 없으면 NothingToClaim, 0건·101건은 InvalidBatchSize", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        const { listingId } = await buyOne(ctx, ctx.buyer);
+        await expect(ctx.escrow.connect(ctx.artist).claimAfterTimeoutBatch([listingId])).to.be.revertedWithCustomError(
+          ctx.escrow,
+          "NothingToClaim",
+        ); // 기한 전
+        await time.increase(CONFIRM_PERIOD);
+        await expect(ctx.escrow.connect(ctx.buyer).claimAfterTimeoutBatch([listingId])).to.be.revertedWithCustomError(
+          ctx.escrow,
+          "NothingToClaim",
+        ); // 판매자가 아님
+        await expect(ctx.escrow.connect(ctx.artist).claimAfterTimeoutBatch([]))
+          .to.be.revertedWithCustomError(ctx.escrow, "InvalidBatchSize")
+          .withArgs(0n);
+        const tooMany = Array.from({ length: 101 }, () => listingId);
+        await expect(ctx.escrow.connect(ctx.artist).claimAfterTimeoutBatch(tooMany))
+          .to.be.revertedWithCustomError(ctx.escrow, "InvalidBatchSize")
+          .withArgs(101n);
+      });
+
+      it("100건 일괄 정산 가스가 트랜잭션당 상한보다 충분히 작다", async () => {
+        const ctx = await networkHelpers.loadFixture(deployFixture);
+        await ctx.nft.connect(ctx.artist).mint(URI, PRICE, Royalty, 500, 100);
+        await ctx.nft.connect(ctx.artist).setApprovalForAll(ctx.escrowAddress, true);
+        await ctx.escrow.connect(ctx.artist).openPrimarySale(1n, CID);
+        const ids: bigint[] = [];
+        for (let i = 0; i < 100; i++) ids.push((await buyOne(ctx, ctx.buyer)).listingId);
+        await time.increase(CONFIRM_PERIOD);
+        const receipt = await (await ctx.escrow.connect(ctx.artist).claimAfterTimeoutBatch(ids)).wait();
+        console.log(`      100건 일괄 정산 가스: ${receipt!.gasUsed.toLocaleString()}`);
+        expect(receipt!.gasUsed < 10_000_000n).to.equal(true);
+        expect(await ctx.escrow.pendingWithdrawals(ctx.artist.address)).to.equal(PRICE * 100n);
+      });
+    });
+
+    it("100개 에디션의 마지막 번호 구매 가스 (앞 99개를 모두 확인하는 최악의 경우)", async () => {
+      const ctx = await networkHelpers.loadFixture(deployFixture);
+      await ctx.nft.connect(ctx.artist).mint(URI, PRICE, Free, 0, 100);
+      await ctx.nft.connect(ctx.artist).setApprovalForAll(ctx.escrowAddress, true);
+      for (let id = 1n; id <= 99n; id++) {
+        await ctx.nft.connect(ctx.artist).transferFrom(ctx.artist.address, ctx.other.address, id);
+      }
+      await ctx.escrow.connect(ctx.artist).openPrimarySale(1n, CID);
+      const receipt = await (await ctx.escrow.connect(ctx.buyer).buyPrimary(1n, { value: PRICE })).wait();
+      console.log(`      100개 중 마지막 번호 구매 가스: ${receipt!.gasUsed.toLocaleString()}`);
+      expect((await getListing(ctx, 1n)).tokenId).to.equal(100n);
+      expect(receipt!.gasUsed < 2_000_000n).to.equal(true);
+    });
+
+    it("자금 보존: 판매글 구매·환불·정산 후에도 에스크로 잔액이 대기액 + 예치 대금 이상이다", async () => {
+      const ctx = await networkHelpers.loadFixture(openedFixture);
+      const a = await buyOne(ctx, ctx.buyer);
+      const b = await buyOne(ctx, ctx.otherBuyer);
+      await ctx.escrow.connect(ctx.artist).refundBySeller(a.listingId);
+      await ctx.escrow.connect(ctx.otherBuyer).confirmReceipt(b.listingId);
+      await buyOne(ctx, ctx.other);
+      const accounts = [ctx.artist, ctx.buyer, ctx.otherBuyer, ctx.other].map((s) => s.address);
+      const { balance, required } = await solvency(ctx, accounts);
+      expect(balance).to.equal(required);
     });
   });
 });

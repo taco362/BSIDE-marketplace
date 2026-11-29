@@ -16,7 +16,7 @@ import { ResolveDisputeButtons } from "./ResolveDisputeButtons";
  */
 export function DisputeTable({ disputes, accounts }: { disputes: ListingWithToken[]; accounts: AccountDirectory }) {
   if (disputes.length === 0) {
-    return <p className="text-sm text-zinc-500">처리할 분쟁이 없습니다.</p>;
+    return <p className="text-sm text-ink-soft">처리할 분쟁이 없습니다.</p>;
   }
   return (
     <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -29,7 +29,7 @@ export function DisputeTable({ disputes, accounts }: { disputes: ListingWithToke
               </Suspense>
               <Link
                 href={`/listings/${listing.listingId}`}
-                className="text-sm text-zinc-500 underline underline-offset-2"
+                className="text-sm text-ink-soft underline underline-offset-2"
               >
                 거래 #{listing.listingId} 상세 · 상품 상태 기록 보기
               </Link>
@@ -37,17 +37,17 @@ export function DisputeTable({ disputes, accounts }: { disputes: ListingWithToke
             <p className="font-semibold">{formatEth(listing.price)}</p>
           </div>
           <dl className="grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1 text-sm">
-            <dt className="text-zinc-500">판매자</dt>
+            <dt className="text-ink-soft">판매자</dt>
             <dd className="min-w-0">
               <AccountLabel account={accountOf(accounts, listing.seller)} full />
             </dd>
-            <dt className="text-zinc-500">구매자</dt>
+            <dt className="text-ink-soft">구매자</dt>
             <dd className="min-w-0">
               {listing.buyer ? <AccountLabel account={accountOf(accounts, listing.buyer)} full /> : "-"}
             </dd>
             {listing.lockedAt !== null && (
               <>
-                <dt className="text-zinc-500">구매 시각</dt>
+                <dt className="text-ink-soft">구매 시각</dt>
                 <dd>{formatTimestamp(listing.lockedAt)}</dd>
               </>
             )}

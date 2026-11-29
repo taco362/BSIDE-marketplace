@@ -26,7 +26,19 @@ export interface Token {
   policyBps: number;
   /** 최초 판매 자격 종료 여부 (D9). 플랫폼 최초 판매 완료와 다른 개념이다. */
   primaryEnded: boolean;
+  /** 메타데이터 주소. 같은 에디션의 NFT는 같은 값이다 */
   tokenURI: string;
+  edition: TokenEdition;
+}
+
+/** NFT가 속한 에디션과 일련번호 (D16). 단품은 size = 1 */
+export interface TokenEdition {
+  /** 에디션 ID (1부터) */
+  id: number;
+  /** 일련번호 1 ~ size */
+  serial: number;
+  /** 에디션 발행 수량 (1 ~ 100) */
+  size: number;
 }
 
 /** 에스크로 거래 (BSideEscrow.getListings). 현재 상태는 항상 이 값으로 판단한다. */
@@ -47,6 +59,8 @@ export interface Listing {
   closedAt: number | null;
   /** 수령 승인 기한 = lockedAt + confirmPeriod. 구매 전에는 null */
   deadline: number | null;
+  /** 이 거래가 생긴 에디션 최초 판매글 ID (D16). 일반 판매 등록이면 null */
+  saleId: number | null;
 }
 
 /** 화면에 표시할 계정 정보 (D7: 관리자가 등록한 아티스트 활동명과 인증 여부) */
@@ -63,6 +77,32 @@ export type AccountDirectory = Record<string, AccountProfile>;
 
 export interface ListingWithToken {
   listing: Listing;
+  token: Token;
+}
+
+/**
+ * 에디션 최초 판매글 (BSideEscrow.getPrimarySales, D16).
+ * 판매글 하나에서 여러 구매자가 한 개씩 사고, 구매마다 일반 거래(LOCKED)가 하나씩 생긴다.
+ */
+export interface PrimarySale {
+  saleId: number;
+  editionId: number;
+  artist: string;
+  /** 판매가 = 에디션 최초 판매가 (D1) */
+  price: bigint;
+  /** 최초 판매 상태 기록 CID. 이 판매글로 생긴 모든 거래가 같은 기록을 쓴다 */
+  conditionCID: string;
+  open: boolean;
+  openedAt: number;
+  /** 닫히기 전에는 null */
+  closedAt: number | null;
+  /** 지금 살 수 있는 개수 (아티스트 보유 + 최초 판매 자격). 닫힌 판매글이면 0 */
+  available: number;
+}
+
+/** 판매글과 에디션 대표 토큰(일련번호 1번, 정책·메타데이터·에디션 크기 표시용) */
+export interface PrimarySaleWithToken {
+  sale: PrimarySale;
   token: Token;
 }
 
