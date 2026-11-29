@@ -1,17 +1,17 @@
 {
   "network": "sepolia",
   "chainId": 11155111,
-  "deployedAt": "2026-11-27T05:07:49.269Z",
+  "deployedAt": "2026-11-29T07:12:01.520Z",
   "admin": "0x44C6dD3C9077290eEB4106600F9146630772fDf0",
   "confirmPeriod": 300,
   "contracts": {
     "BSideNFT": {
-      "address": "0xAC415B2507a1112547Ce1D7bdb42786ef6AB93eF",
-      "deployBlock": 12221276
+      "address": "0xA0e39Cf8fc00b4Bd7C383a38d90801a41f936348",
+      "deployBlock": 12235297
     },
     "BSideEscrow": {
-      "address": "0xe6966F582D3e61656BBaF3C43607732181F58c60",
-      "deployBlock": 12221277
+      "address": "0xfA9C549a5972d9028b12912d49104Aa750cA9DE2",
+      "deployBlock": 12235298
     }
   }
 }
