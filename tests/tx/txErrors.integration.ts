@@ -168,6 +168,41 @@ describe("트랜잭션 오류 안내 문구 (로컬 노드)", () => {
     );
   });
 
+  it("에디션 판매글: 승인 없이 열기 / 아티스트 본인 구매 / 남은 NFT 없음 / 닫힌 판매글 (D16)", async () => {
+    const { nft, escrow, artist, buyer, other } = chain;
+    await ok(() => as(nft, artist).getFunction("mint")(URI, PRICE, 2, 0, 2)); // 자유 거래형 2개
+    const editionId = Number(await nft.getFunction("totalEditions")());
+    await ok(() => as(nft, artist).getFunction("setApprovalForAll")(chain.escrow.target, false));
+    assert.match(
+      await message(() => as(escrow, artist).getFunction("openPrimarySale")(editionId, CID)),
+      /에스크로 사용 승인이 필요합니다/,
+    );
+    assert.match(
+      await message(() => as(escrow, other).getFunction("openPrimarySale")(editionId, CID)),
+      /에디션을 발행한 아티스트만/,
+    );
+    await ok(() => as(nft, artist).getFunction("setApprovalForAll")(chain.escrow.target, true));
+    await ok(() => as(escrow, artist).getFunction("openPrimarySale")(editionId, CID));
+    const saleId = Number(await escrow.getFunction("saleCount")());
+
+    assert.equal(
+      await message(() => as(escrow, artist).getFunction("buyPrimary")(saleId, { value: PRICE })),
+      "자신이 등록한 상품은 구매할 수 없습니다.",
+    );
+    await ok(() => as(escrow, buyer).getFunction("buyPrimary")(saleId, { value: PRICE }));
+    await ok(() => as(escrow, other).getFunction("buyPrimary")(saleId, { value: PRICE }));
+    assert.match(
+      await message(() => as(escrow, buyer).getFunction("buyPrimary")(saleId, { value: PRICE })),
+      /지금 구매할 수 있는 NFT가 없습니다/,
+    );
+    await ok(() => as(escrow, artist).getFunction("closePrimarySale")(saleId));
+    assert.match(await message(() => as(escrow, buyer).getFunction("buyPrimary")(saleId, { value: PRICE })), /닫힌 판매글/);
+    assert.equal(
+      await message(() => as(escrow, buyer).getFunction("buyPrimary")(999, { value: PRICE })),
+      "판매글 #999을(를) 찾을 수 없습니다.",
+    );
+  });
+
   it("MetaMask가 감싼 오류도 같은 문구 (revert data를 ABI로 다시 해석)", async () => {
     const { escrow, other } = chain;
     const raw = (await failure(() => as(escrow, other).getFunction("withdraw")())) as { data?: string };

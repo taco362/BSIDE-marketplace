@@ -3,7 +3,8 @@
  * Signer는 hooks/useTx가 전달한다. 상태·호출자·기한 조건의 최종 검증은 컨트랙트가 한다.
  *
  * 화면 연결: list, cancelListing, buy, confirmReceipt, claimAfterTimeout, withdraw (Phase 1),
- * refundBySeller, openDispute (Phase 2, 거래 상세), resolveDispute (Phase 2, 관리자 분쟁 중재)
+ * refundBySeller, openDispute (Phase 2, 거래 상세), resolveDispute (Phase 2, 관리자 분쟁 중재),
+ * openPrimarySale, closePrimarySale, buyPrimary (에디션 최초 판매글, D16)
  */
 import type { ContractTransactionResponse, Signer, TransactionReceipt } from "ethers";
 import { DEPLOYMENT, getEscrowContract } from "@/lib/contracts";
@@ -19,7 +20,7 @@ export function list(
   return getEscrowContract(signer).list(tokenId, price, conditionCID);
 }
 
-/** 판매 등록 영수증의 Listed 이벤트에서 거래 ID를 찾는다. */
+/** 판매 등록·판매글 구매(buyPrimary) 영수증의 Listed 이벤트에서 거래 ID를 찾는다. */
 export function listedListingId(receipt: TransactionReceipt): number | null {
   const iface = getEscrowContract(null).interface;
   for (const log of receipt.logs) {
@@ -72,4 +73,34 @@ export function resolveDispute(
 /** 출금 대기액 전액 출금 (본인) */
 export function withdraw(signer: Signer): Promise<ContractTransactionResponse> {
   return getEscrowContract(signer).withdraw();
+}
+
+/** 에디션 최초 판매글 열기 (에디션 아티스트, 사전에 approveEscrowForAllIfNeeded 필요, D16) */
+export function openPrimarySale(
+  signer: Signer,
+  editionId: number,
+  conditionCID: string,
+): Promise<ContractTransactionResponse> {
+  return getEscrowContract(signer).openPrimarySale(editionId, conditionCID);
+}
+
+/** 판매글 열기 영수증의 PrimarySaleOpened 이벤트에서 판매글 ID를 찾는다. */
+export function openedSaleId(receipt: TransactionReceipt): number | null {
+  const iface = getEscrowContract(null).interface;
+  for (const log of receipt.logs) {
+    if (!isSameAddress(log.address, DEPLOYMENT.contracts.BSideEscrow.address)) continue;
+    const parsed = iface.parseLog({ topics: [...log.topics], data: log.data });
+    if (parsed?.name === "PrimarySaleOpened") return Number(parsed.args.saleId);
+  }
+  return null;
+}
+
+/** 판매글 닫기 (에디션 아티스트). 이미 생긴 거래는 그대로 진행된다 */
+export function closePrimarySale(signer: Signer, saleId: number): Promise<ContractTransactionResponse> {
+  return getEscrowContract(signer).closePrimarySale(saleId);
+}
+
+/** 판매글에서 한 개 구매: 남은 가장 앞 번호를 받고 LOCKED 거래가 생긴다. 거래 ID는 listedListingId로 찾는다 */
+export function buyPrimary(signer: Signer, saleId: number, price: bigint): Promise<ContractTransactionResponse> {
+  return getEscrowContract(signer).buyPrimary(saleId, { value: price });
 }

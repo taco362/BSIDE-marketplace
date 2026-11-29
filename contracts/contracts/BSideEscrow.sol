@@ -44,9 +44,34 @@ contract BSideEscrow is ReentrancyGuard, AccessControl {
     }
 
     /// @notice 묶음 조회(getListings)용 반환 형식
+    /// @dev saleId: 이 거래가 생긴 에디션 최초 판매글 ID (일반 판매 등록이면 0)
     struct ListingView {
         uint256 listingId;
         Listing listing;
+        uint256 saleId;
+    }
+
+    /// @notice 에디션 최초 판매글 (D16). 판매글 하나에서 여러 구매자가 한 개씩 산다.
+    /// @dev NFT는 판매글을 열 때 예치하지 않는다. 구매하는 순간 아티스트 지갑에서 에스크로로 옮긴다
+    ///      (아티스트가 setApprovalForAll로 에스크로를 승인해 두어야 한다).
+    struct PrimarySale {
+        uint256 editionId;
+        address artist;
+        /// @dev 판매가 = 에디션 최초 판매가 (D1, 판매글을 열 때 고정)
+        uint256 price;
+        /// @dev 최초 판매 상태 기록 CID. 이 판매글에서 생기는 모든 거래가 같은 기록을 쓴다
+        string conditionCID;
+        bool open;
+        uint64 openedAt;
+        uint64 closedAt;
+    }
+
+    /// @notice 묶음 조회(getPrimarySales)용 반환 형식
+    /// @dev available: 지금 살 수 있는 개수 (아티스트가 보유하고 최초 판매 자격이 남은 NFT). 닫힌 판매글이면 0
+    struct PrimarySaleView {
+        uint256 saleId;
+        PrimarySale sale;
+        uint256 available;
     }
 
     BSideNFT public immutable nft;
@@ -59,6 +84,15 @@ contract BSideEscrow is ReentrancyGuard, AccessControl {
 
     uint256 private _listingCount;
     mapping(uint256 listingId => Listing) private _listings;
+
+    uint256 private _saleCount;
+    mapping(uint256 saleId => PrimarySale) private _sales;
+
+    /// @notice 에디션의 열린 최초 판매글 ID (없으면 0). 에디션마다 열린 판매글은 하나뿐이다.
+    mapping(uint256 editionId => uint256 saleId) public openSaleOf;
+
+    /// @notice 거래가 어느 에디션 최초 판매글에서 생겼는지 (일반 판매 등록이면 0)
+    mapping(uint256 listingId => uint256 saleId) public saleOfListing;
 
     event Listed(
         uint256 indexed listingId,
@@ -82,6 +116,15 @@ contract BSideEscrow is ReentrancyGuard, AccessControl {
     event Disputed(uint256 indexed listingId, uint256 indexed tokenId, address indexed buyer);
     event DisputeResolved(uint256 indexed listingId, bool refundBuyer);
     event Withdrawn(address indexed account, uint256 amount);
+    event PrimarySaleOpened(
+        uint256 indexed saleId,
+        uint256 indexed editionId,
+        address indexed artist,
+        uint256 price,
+        string conditionCID
+    );
+    event PrimarySaleClosed(uint256 indexed saleId);
+    event PrimarySold(uint256 indexed saleId, uint256 indexed listingId, uint256 indexed tokenId, address buyer);
 
     error ZeroAddress();
     error ZeroConfirmPeriod();
@@ -101,6 +144,13 @@ contract BSideEscrow is ReentrancyGuard, AccessControl {
     error DeadlineNotReached();
     error NothingToWithdraw();
     error WithdrawFailed();
+    error SaleNotFound(uint256 saleId);
+    error SaleNotOpen(uint256 saleId);
+    error SaleAlreadyOpen(uint256 editionId, uint256 saleId);
+    error NotEditionArtist();
+    error EscrowNotApproved();
+    error NoAvailableToken(uint256 editionId);
+    error SoldOut(uint256 saleId);
 
     /// @param admin 관리자 주소 (DEFAULT_ADMIN_ROLE, ARBITER_ROLE 부여)
     /// @param nft_ BSideNFT 주소
@@ -171,6 +221,88 @@ contract BSideEscrow is ReentrancyGuard, AccessControl {
         emit Cancelled(listingId, l.tokenId, CancelReason.SellerCancelled);
 
         nft.transferFrom(address(this), l.seller, l.tokenId);
+    }
+
+    // ───────────────────────── 에디션 최초 판매글 (D16) ─────────────────────────
+
+    /// @notice 아티스트가 에디션 최초 판매글을 연다. 판매가는 에디션 최초 판매가로 고정된다 (D1).
+    ///         에스크로에 대한 setApprovalForAll이 먼저 필요하다. NFT는 구매될 때 한 개씩 예치된다.
+    /// @param conditionCID 최초 판매 상태 기록 CID (서버가 자동 작성, D11)
+    /// @return saleId 판매글 ID (1부터 시작)
+    function openPrimarySale(
+        uint256 editionId,
+        string calldata conditionCID
+    ) external nonReentrant returns (uint256 saleId) {
+        if (nft.escrow() != address(this)) revert EscrowNotRegistered();
+        BSideNFT.Edition memory edition = nft.getEdition(editionId);
+        if (msg.sender != edition.artist) revert NotEditionArtist();
+        if (bytes(conditionCID).length == 0) revert EmptyConditionCID();
+        uint256 current = openSaleOf[editionId];
+        if (current != 0) revert SaleAlreadyOpen(editionId, current);
+        // 구매 시점에 NFT를 옮기려면 전체 승인이 필요하다. 미리 확인해 구매자 거래가 실패하지 않게 한다.
+        if (!nft.isApprovedForAll(msg.sender, address(this))) revert EscrowNotApproved();
+        if (_nextAvailable(edition) == 0) revert NoAvailableToken(editionId);
+
+        saleId = ++_saleCount;
+        _sales[saleId] = PrimarySale({
+            editionId: editionId,
+            artist: msg.sender,
+            price: edition.initialPrice,
+            conditionCID: conditionCID,
+            open: true,
+            openedAt: uint64(block.timestamp),
+            closedAt: 0
+        });
+        openSaleOf[editionId] = saleId;
+        emit PrimarySaleOpened(saleId, editionId, msg.sender, edition.initialPrice, conditionCID);
+    }
+
+    /// @notice 아티스트가 판매글을 닫는다. 이미 생긴 거래는 그대로 진행된다.
+    function closePrimarySale(uint256 saleId) external nonReentrant {
+        PrimarySale storage sale = _getSale(saleId);
+        if (!sale.open) revert SaleNotOpen(saleId);
+        if (msg.sender != sale.artist) revert NotEditionArtist();
+
+        sale.open = false;
+        sale.closedAt = uint64(block.timestamp);
+        openSaleOf[sale.editionId] = 0;
+        emit PrimarySaleClosed(saleId);
+    }
+
+    /// @notice 판매글에서 한 개를 구매한다. 아티스트가 보유하고 최초 판매 자격이 남은 NFT 중 일련번호가 가장 앞인 것을 받는다.
+    ///         환불로 아티스트에게 돌아온 번호도 다시 구매 대상이 된다. 생긴 거래는 바로 LOCKED이며,
+    ///         이후 수령 승인·정산 청구·환불·분쟁은 일반 거래와 같다.
+    /// @return listingId 새로 생긴 거래 ID
+    function buyPrimary(uint256 saleId) external payable nonReentrant returns (uint256 listingId) {
+        PrimarySale storage sale = _getSale(saleId);
+        if (!sale.open) revert SaleNotOpen(saleId);
+        if (msg.sender == sale.artist) revert SelfPurchase();
+        if (msg.value != sale.price) revert IncorrectPayment(sale.price, msg.value);
+
+        uint256 tokenId = _nextAvailable(nft.getEdition(sale.editionId));
+        if (tokenId == 0) revert SoldOut(saleId);
+
+        listingId = ++_listingCount;
+        _listings[listingId] = Listing({
+            tokenId: tokenId,
+            seller: sale.artist,
+            buyer: msg.sender,
+            price: sale.price,
+            conditionCID: sale.conditionCID,
+            status: Status.LOCKED,
+            isPrimary: true,
+            listedAt: uint64(block.timestamp),
+            lockedAt: uint64(block.timestamp),
+            closedAt: 0
+        });
+        saleOfListing[listingId] = saleId;
+        // 이력 화면이 일반 거래와 같은 이벤트(Listed → Purchased)로 읽도록 둘 다 남긴다
+        emit Listed(listingId, tokenId, sale.artist, sale.price, sale.conditionCID, true);
+        emit Purchased(listingId, tokenId, msg.sender);
+        emit PrimarySold(saleId, listingId, tokenId, msg.sender);
+
+        // 에스크로가 직접 가져온다 (BSideNFT의 에스크로 입고 규칙: auth == escrow). 최초 판매 자격은 유지된다 (D9)
+        nft.transferFrom(sale.artist, address(this), tokenId);
     }
 
     // ───────────────────────── 구매 / 수령 ─────────────────────────
@@ -275,7 +407,31 @@ contract BSideEscrow is ReentrancyGuard, AccessControl {
         views = new ListingView[](count);
         for (uint256 i = 0; i < count; i++) {
             uint256 listingId = offset + i + 1;
-            views[i] = ListingView({listingId: listingId, listing: _listings[listingId]});
+            views[i] = ListingView({listingId: listingId, listing: _listings[listingId], saleId: saleOfListing[listingId]});
+        }
+    }
+
+    /// @notice 지금까지 열린 에디션 최초 판매글 수. 판매글 ID는 1 ~ saleCount 이다.
+    function saleCount() external view returns (uint256) {
+        return _saleCount;
+    }
+
+    /// @notice 에디션 최초 판매글을 묶음으로 조회한다. 남은 개수(available)를 함께 계산한다.
+    /// @param offset 건너뛸 개수 (0이면 판매글 ID 1부터)
+    /// @param limit 최대 조회 개수 (판매글마다 최대 100개 NFT를 확인하므로 작게 나눠 읽는다)
+    function getPrimarySales(uint256 offset, uint256 limit) external view returns (PrimarySaleView[] memory views) {
+        uint256 total = _saleCount;
+        if (offset >= total || limit == 0) return new PrimarySaleView[](0);
+
+        uint256 count = total - offset;
+        if (count > limit) count = limit;
+
+        views = new PrimarySaleView[](count);
+        for (uint256 i = 0; i < count; i++) {
+            uint256 saleId = offset + i + 1;
+            PrimarySale storage sale = _sales[saleId];
+            uint256 available = sale.open ? _countAvailable(nft.getEdition(sale.editionId)) : 0;
+            views[i] = PrimarySaleView({saleId: saleId, sale: sale, available: available});
         }
     }
 
@@ -310,6 +466,31 @@ contract BSideEscrow is ReentrancyGuard, AccessControl {
         emit Cancelled(listingId, l.tokenId, reason);
 
         nft.transferFrom(address(this), l.seller, l.tokenId);
+    }
+
+    /// @dev 판매글로 살 수 있는 NFT인지: 아티스트가 지금 보유(에스크로 예치·외부 이전 제외)하고 최초 판매 자격이 남았다 (D9)
+    function _isAvailable(uint256 tokenId, address artist) private view returns (bool) {
+        return nft.ownerOf(tokenId) == artist && nft.isPrimaryAvailable(tokenId);
+    }
+
+    /// @dev 살 수 있는 NFT 중 일련번호가 가장 앞인 토큰 ID. 없으면 0 (토큰 ID는 1부터)
+    function _nextAvailable(BSideNFT.Edition memory edition) private view returns (uint256) {
+        for (uint256 i = 0; i < edition.size; i++) {
+            uint256 tokenId = edition.firstTokenId + i;
+            if (_isAvailable(tokenId, edition.artist)) return tokenId;
+        }
+        return 0;
+    }
+
+    function _countAvailable(BSideNFT.Edition memory edition) private view returns (uint256 count) {
+        for (uint256 i = 0; i < edition.size; i++) {
+            if (_isAvailable(edition.firstTokenId + i, edition.artist)) count++;
+        }
+    }
+
+    function _getSale(uint256 saleId) private view returns (PrimarySale storage sale) {
+        if (saleId == 0 || saleId > _saleCount) revert SaleNotFound(saleId);
+        sale = _sales[saleId];
     }
 
     function _getListing(uint256 listingId) private view returns (Listing storage l) {

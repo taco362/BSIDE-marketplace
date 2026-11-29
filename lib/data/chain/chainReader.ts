@@ -13,17 +13,34 @@ import { unstable_rethrow } from "next/navigation";
 import type { Contract } from "ethers";
 import { DEPLOYMENT, getEscrowContract, getNftContract } from "@/lib/contracts";
 import { isSameAddress } from "@/lib/domain/format";
-import type { Listing, ListingWithToken, Token, TokenHistory } from "@/lib/domain/types";
+import type {
+  Listing,
+  ListingWithToken,
+  PrimarySale,
+  PrimarySaleWithToken,
+  Token,
+  TokenHistory,
+} from "@/lib/domain/types";
 import type { MarketReader } from "../reader";
 import { readAccounts } from "./accounts";
 import { readArtists } from "./artists";
 import { toChainReadError } from "./errors";
 import { eventsFromListings, readTokenEvents } from "./events";
-import { toListing, toToken, type RawListingView, type RawTokenView } from "./mappers";
+import {
+  toListing,
+  toPrimarySale,
+  toToken,
+  type RawListingView,
+  type RawPrimarySaleView,
+  type RawTokenView,
+} from "./mappers";
 import { getProvider } from "./provider";
 
 /** getListings / getTokens 한 번에 읽는 개수 */
 const PAGE_SIZE = 50;
+
+/** getPrimarySales 한 번에 읽는 개수. 판매글마다 남은 개수를 계산(최대 100개 NFT 확인)하므로 작게 나눈다 */
+const SALE_PAGE_SIZE = 10;
 
 function escrow(): Contract {
   return getEscrowContract(getProvider());
@@ -82,6 +99,34 @@ const readToken = cache(async (tokenId: number): Promise<Token | null> => {
   const [token] = await readTokensPage(tokenId - 1, 1);
   return token ?? null;
 });
+
+/** 전체 에디션 최초 판매글 (판매글 ID 오름차순) */
+const readAllSales = cache(async (): Promise<PrimarySale[]> => {
+  await connection();
+  const count = Number(await escrow().saleCount());
+  const pages: Promise<PrimarySale[]>[] = [];
+  for (let offset = 0; offset < count; offset += SALE_PAGE_SIZE) {
+    pages.push(
+      (escrow().getPrimarySales(offset, SALE_PAGE_SIZE) as Promise<RawPrimarySaleView[]>).then((rows) =>
+        rows.map(toPrimarySale),
+      ),
+    );
+  }
+  return (await Promise.all(pages)).flat();
+});
+
+/** 판매글에 에디션 대표 토큰(일련번호 1번)을 붙인다 (입력 순서 유지) */
+async function withEditionTokens(sales: PrimarySale[]): Promise<PrimarySaleWithToken[]> {
+  const firstByEdition = new Map(
+    (await readAllTokens()).filter((t) => t.edition.serial === 1).map((t) => [t.edition.id, t]),
+  );
+  const result: PrimarySaleWithToken[] = [];
+  for (const sale of sales) {
+    const token = firstByEdition.get(sale.editionId);
+    if (token) result.push({ sale, token });
+  }
+  return result;
+}
 
 const readListingsByToken = cache(async (tokenId: number): Promise<Listing[]> => {
   return (await readAllListings()).filter((l) => l.tokenId === tokenId);
@@ -175,5 +220,27 @@ export const chainReader: MarketReader = {
 
   getDisputedListings: safely(async (): Promise<ListingWithToken[]> => {
     return withTokens((await readAllListings()).filter((l) => l.status === "DISPUTED"));
+  }),
+
+  getOpenPrimarySales: safely(async (): Promise<PrimarySaleWithToken[]> => {
+    return (await withEditionTokens((await readAllSales()).filter((s) => s.open))).reverse();
+  }),
+
+  getPrimarySale: safely(async (saleId: number): Promise<PrimarySaleWithToken | null> => {
+    if (!isValidId(saleId)) return null;
+    const sale = (await readAllSales()).find((s) => s.saleId === saleId);
+    if (!sale) return null;
+    const [item] = await withEditionTokens([sale]);
+    return item ?? null;
+  }),
+
+  getPrimarySalesByArtist: safely(async (artist: string): Promise<PrimarySaleWithToken[]> => {
+    const sales = (await readAllSales()).filter((s) => isSameAddress(s.artist, artist));
+    return (await withEditionTokens(sales)).reverse();
+  }),
+
+  getListingsBySale: safely(async (saleId: number): Promise<ListingWithToken[]> => {
+    if (!isValidId(saleId)) return [];
+    return (await withTokens((await readAllListings()).filter((l) => l.saleId === saleId))).reverse();
   }),
 };

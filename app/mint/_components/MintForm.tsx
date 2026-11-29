@@ -244,7 +244,7 @@ function Form() {
                 {tokenIds.length > 1 && ` (${tokenIds.length}개)`}을(를) 발행했습니다.
               </span>
               <Link href={`/sell/${tokenIds[0]}`} className="underline underline-offset-2">
-                {tokenIds.length > 1 ? "첫 번째 NFT 최초 판매 등록하기" : "최초 판매 등록하기"}
+                {tokenIds.length > 1 ? "에디션 판매글 열기" : "최초 판매 등록하기"}
               </Link>
               <Link
                 href={tokenIds.length > 1 ? "/my" : `/tokens/${tokenIds[0]}`}

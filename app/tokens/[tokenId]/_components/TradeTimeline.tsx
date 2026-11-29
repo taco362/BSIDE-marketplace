@@ -19,12 +19,15 @@ export type PriorConditionMap = Record<number, Promise<PriorCondition[]>>;
  */
 export function TradeTimeline({
   tokenId,
+  editionId,
   history,
   accounts,
   conditionRecords,
   priorConditions,
 }: {
   tokenId: number;
+  /** 이 NFT의 에디션 (에디션 최초 판매 기록 확인용, D16) */
+  editionId: number;
   history: TokenHistory;
   accounts: AccountDirectory;
   conditionRecords: ConditionRecordMap;
@@ -65,6 +68,7 @@ export function TradeTimeline({
                       cid={event.conditionCID}
                       result={conditionRecords[event.conditionCID]}
                       listing={{ tokenId, seller: event.seller, isPrimary: event.isPrimary }}
+                      editionId={editionId}
                     />
                   </Suspense>
                 </div>

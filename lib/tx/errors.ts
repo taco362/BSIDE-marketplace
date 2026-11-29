@@ -60,6 +60,14 @@ const REVERT_MESSAGES: Record<string, (args: Args) => string> = {
   DeadlineNotReached: () => "수령 승인 기한이 아직 지나지 않았습니다. 기한 이후에 정산을 청구할 수 있습니다.",
   NothingToWithdraw: () => "출금할 금액이 없습니다.",
   WithdrawFailed: () => "송금에 실패했습니다. 대기액은 그대로 남아 있으니 다시 시도하세요.",
+  // BSideEscrow 에디션 최초 판매글 (D16)
+  SaleNotFound: (a) => `판매글 #${a[0]}을(를) 찾을 수 없습니다.`,
+  SaleNotOpen: () => "닫힌 판매글입니다. 새로고침 후 다시 확인하세요.",
+  SaleAlreadyOpen: (a) => `이 에디션에는 이미 열린 판매글(#${a[1]})이 있습니다.`,
+  NotEditionArtist: () => "에디션을 발행한 아티스트만 판매글을 열거나 닫을 수 있습니다.",
+  EscrowNotApproved: () => "에스크로 사용 승인이 필요합니다. 판매글 열기를 다시 시도하세요.",
+  NoAvailableToken: () => "판매할 수 있는 NFT가 없습니다 (아티스트가 보유하고 최초 판매 자격이 남은 NFT가 없음).",
+  SoldOut: () => "지금 구매할 수 있는 NFT가 없습니다 (모두 판매되었거나 거래 진행 중). 새로고침 후 다시 확인하세요.",
 };
 
 /** 오류 객체 안에서 revert data(0x로 시작하는 4바이트 이상)를 찾는다. */

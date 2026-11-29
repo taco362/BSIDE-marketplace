@@ -61,6 +61,11 @@ export interface PrimaryConditionRecord extends ConditionRecordBase {
   condition: string;
   /** 판매 등록 시점 NFT의 메타데이터 URI */
   metadata: string;
+  /**
+   * 에디션 ID (D16). 에디션 최초 판매글의 기록이면 판매글로 생긴 모든 거래(서로 다른 NFT)가 이 기록을 함께 쓴다.
+   * tokenId는 기록을 올릴 때 소유를 확인한 NFT다. 이 필드가 없는 기록은 이전 형식(NFT 한 개용)이다
+   */
+  editionId?: number;
 }
 
 /** IPFS에 올라가는 상태 기록 JSON (architecture.md 6.3) */

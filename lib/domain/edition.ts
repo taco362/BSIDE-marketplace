@@ -25,6 +25,14 @@ export function editionLabel(edition: TokenEdition): string | null {
   return edition.size > 1 ? `${edition.size}개 중 ${edition.serial}번` : null;
 }
 
+/**
+ * 에디션 최초 판매글의 남은 수량 표시 (D16).
+ * 0개는 품절이 아닐 수 있다: 구매 후 수령 대기 중인 거래가 환불되면 그 번호가 다시 판매된다.
+ */
+export function saleStockLabel(available: number, size: number): string {
+  return available > 0 ? `남은 ${available}개 / 전체 ${size}개` : `지금 구매 가능한 NFT 없음 / 전체 ${size}개`;
+}
+
 /** 발행 결과의 토큰 범위 표시: "#201" 또는 "#201~#300" */
 export function tokenRangeLabel(tokenIds: readonly number[]): string {
   if (tokenIds.length === 0) return "";

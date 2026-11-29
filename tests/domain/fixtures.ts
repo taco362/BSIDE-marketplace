@@ -44,6 +44,7 @@ export function listing(overrides: Partial<Listing> = {}): Listing {
     lockedAt: 2_000,
     closedAt: 3_000,
     deadline: 2_300,
+    saleId: null,
     ...overrides,
   };
 }

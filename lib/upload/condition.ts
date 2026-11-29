@@ -76,6 +76,7 @@ async function buildPrimaryRecord(auth: UploadAuth, token: Token): Promise<Prima
     seller: auth.address,
     condition: PRIMARY_CONDITION_TEXT,
     metadata: token.tokenURI,
+    editionId: token.edition.id,
     images: await representativeImages(token.tokenURI),
     createdAt: new Date().toISOString(),
   };

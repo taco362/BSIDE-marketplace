@@ -50,6 +50,16 @@ export function mintedTokenIds(receipt: TransactionReceipt): number[] {
  * 옮기므로(BSideEscrow.list), 이 승인으로 다른 사람이 내 NFT를 가져갈 수는 없다 (architecture.md 8장).
  * 이미 승인되어 있으면(전체 승인 또는 이 NFT만 승인) 트랜잭션을 보내지 않고 null을 반환한다.
  */
+/**
+ * 판매글 열기 전 에스크로 전체 승인 (setApprovalForAll). 판매글은 구매될 때 NFT를 옮기므로 NFT 한 개 승인으로는 안 된다.
+ * 이미 전체 승인되어 있으면 null.
+ */
+export async function approveEscrowForAllIfNeeded(signer: Signer): Promise<ContractTransactionResponse | null> {
+  const nft = getNftContract(signer);
+  if ((await nft.isApprovedForAll(await signer.getAddress(), ESCROW_ADDRESS)) as boolean) return null;
+  return nft.setApprovalForAll(ESCROW_ADDRESS, true);
+}
+
 export async function approveEscrowIfNeeded(
   signer: Signer,
   tokenId: number,

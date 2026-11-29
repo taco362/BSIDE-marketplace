@@ -13,10 +13,13 @@ export async function ConditionRecordView({
   cid,
   result,
   listing,
+  editionId,
 }: {
   cid: string;
   result: Promise<ConditionRecordResult>;
   listing: Pick<Listing, "tokenId" | "seller" | "isPrimary">;
+  /** 거래 NFT의 에디션 (에디션 최초 판매 기록 확인용, D16) */
+  editionId?: number;
 }) {
   const r = await result;
   const source = (
@@ -39,7 +42,7 @@ export async function ConditionRecordView({
   }
 
   const { record } = r;
-  const warnings = conditionRecordWarnings(record, listing);
+  const warnings = conditionRecordWarnings(record, listing, editionId);
 
   return (
     <Box>

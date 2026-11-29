@@ -84,6 +84,7 @@ async function TokenDetail({ params }: Pick<PageProps<"/tokens/[tokenId]">, "par
         <h2 className="text-lg font-semibold">거래 이력</h2>
         <TradeTimeline
           tokenId={token.tokenId}
+          editionId={token.edition.id}
           history={history}
           accounts={accounts}
           conditionRecords={conditionRecords}

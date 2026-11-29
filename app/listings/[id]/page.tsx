@@ -62,6 +62,11 @@ async function ListingDetail({ params }: Pick<PageProps<"/listings/[id]">, "para
           <PolicyBadge policy={token.policy} policyBps={token.policyBps} />
           <span>{listing.isPrimary ? "최초 판매" : "재판매"}</span>
           <span>거래 #{listing.listingId}</span>
+          {listing.saleId !== null && (
+            <Link href={`/sales/${listing.saleId}`} className="underline underline-offset-2">
+              에디션 판매글 #{listing.saleId}에서 구매
+            </Link>
+          )}
         </div>
       </CoverHeader>
 
@@ -97,7 +102,12 @@ async function ListingDetail({ params }: Pick<PageProps<"/listings/[id]">, "para
         <p className="text-sm text-ink-soft">판매자가 이 판매를 등록할 때 남긴 기록이며, 등록 후에는 바뀌지 않습니다.</p>
         <div className="max-w-xl">
           <Suspense fallback={<ConditionRecordFallback />}>
-            <ConditionRecordView cid={listing.conditionCID} result={conditionRecord} listing={listing} />
+            <ConditionRecordView
+              cid={listing.conditionCID}
+              result={conditionRecord}
+              listing={listing}
+              editionId={token.edition.id}
+            />
           </Suspense>
         </div>
       </section>
