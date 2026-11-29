@@ -41,12 +41,16 @@ export function ListingActions({ listing }: { listing: Listing }) {
   // 이전 동작(예: 구매)의 진행·완료 표시가 다음 동작(수령 승인) 버튼에 남기 때문이다.
   return (
     <NetworkGuard>
-      {(account) => <Actions key={`${listing.status}:${account.toLowerCase()}`} listing={listing} account={account} />}
+      {(account) => <ListingActionsFor key={`${listing.status}:${account.toLowerCase()}`} listing={listing} account={account} />}
     </NetworkGuard>
   );
 }
 
-function Actions({ listing, account }: { listing: Listing; account: string }) {
+/**
+ * 연결 계정이 정해진 상태의 거래 버튼 (지갑 확인은 호출하는 쪽이 한다).
+ * 거래 상세와 에디션 판매글 화면(구매자·판매자의 거래 목록, D16)이 함께 쓴다. LISTED·LOCKED 거래에만 쓴다.
+ */
+export function ListingActionsFor({ listing, account }: { listing: Listing; account: string }) {
   const isSeller = isSameAddress(account, listing.seller);
   const isBuyer = isSameAddress(account, listing.buyer);
   const id = listing.listingId;

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ListingActions } from "@/components/listing/ListingActions";
 import { ListingStatusBadge } from "@/components/listing/ListingStatusBadge";
 import { fallbackTitle } from "@/components/listing/ListingTitle";
 import { CoverHeader } from "@/components/token/CoverHeader";
@@ -14,7 +15,6 @@ import { getConditionRecord, getPriorConditions } from "@/lib/data/ipfs/conditio
 import { getDisputeRecord } from "@/lib/data/ipfs/disputeRecords";
 import { getTokenImage, getTokenName } from "@/lib/data/ipfs/tokenMetadata";
 import { formatEth } from "@/lib/domain/format";
-import { ListingActions } from "./_components/ListingActions";
 import { ListingInfo } from "./_components/ListingInfo";
 
 /** 거래 상세: 상품(대표 이미지·이름), 현재 상태와 상태·역할별 거래 버튼 */

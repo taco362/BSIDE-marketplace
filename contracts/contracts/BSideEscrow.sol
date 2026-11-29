@@ -16,6 +16,9 @@ contract BSideEscrow is ReentrancyGuard, AccessControl {
 
     uint256 private constant BPS_DENOMINATOR = 10_000;
 
+    /// @notice claimAfterTimeoutBatch 한 번에 처리할 수 있는 최대 거래 수 (가스 한도 안에서 처리하기 위한 상한)
+    uint256 public constant MAX_CLAIM_BATCH = 100;
+
     enum Status {
         LISTED,
         LOCKED,
@@ -151,6 +154,8 @@ contract BSideEscrow is ReentrancyGuard, AccessControl {
     error EscrowNotApproved();
     error NoAvailableToken(uint256 editionId);
     error SoldOut(uint256 saleId);
+    error InvalidBatchSize(uint256 length);
+    error NothingToClaim();
 
     /// @param admin 관리자 주소 (DEFAULT_ADMIN_ROLE, ARBITER_ROLE 부여)
     /// @param nft_ BSideNFT 주소
@@ -335,6 +340,26 @@ contract BSideEscrow is ReentrancyGuard, AccessControl {
         if (msg.sender != l.seller) revert NotSeller();
         if (block.timestamp < _deadline(l)) revert DeadlineNotReached();
         _complete(listingId, l);
+    }
+
+    /// @notice 기한이 지난 여러 거래를 한 번에 정산 청구한다 (에디션 판매처럼 거래가 많은 판매자용, D2·D16).
+    ///         호출자가 판매자이고 LOCKED이며 기한이 지난 거래만 정산하고, 그 밖의 거래는 건너뛴다
+    ///         (화면을 연 뒤 구매자가 수령 승인·분쟁 제기를 해도 나머지는 처리되도록). 하나도 정산하지 못하면 revert한다.
+    /// @param listingIds 거래 ID 목록 (1 ~ MAX_CLAIM_BATCH건)
+    /// @return claimed 정산한 거래 수
+    function claimAfterTimeoutBatch(uint256[] calldata listingIds) external nonReentrant returns (uint256 claimed) {
+        uint256 length = listingIds.length;
+        if (length == 0 || length > MAX_CLAIM_BATCH) revert InvalidBatchSize(length);
+        for (uint256 i = 0; i < length; i++) {
+            uint256 listingId = listingIds[i];
+            if (listingId == 0 || listingId > _listingCount) continue;
+            Listing storage l = _listings[listingId];
+            // 같은 ID가 두 번 들어와도 첫 번째에서 COMPLETED가 되므로 두 번째는 건너뛴다
+            if (l.status != Status.LOCKED || l.seller != msg.sender || block.timestamp < _deadline(l)) continue;
+            _complete(listingId, l);
+            claimed++;
+        }
+        if (claimed == 0) revert NothingToClaim();
     }
 
     /// @notice 판매자가 스스로 구매자에게 전액 환불하고 NFT를 돌려받는다. (D4)

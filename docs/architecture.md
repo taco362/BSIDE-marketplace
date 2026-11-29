@@ -54,8 +54,8 @@ b-side/
 │  ├─ error.tsx, not-found.tsx    # 조회 실패, 없는 거래·토큰
 │  ├─ listings/[id]/
 │  │  ├─ page.tsx                 # 거래 상세 (조회 + 조립)
-│  │  └─ _components/             # 이 페이지 전용 (ListingInfo, ListingActions — 상태·역할별 거래 버튼, DisputeForm — 분쟁 사유 입력·제기 6.8)
-│  ├─ sales/[saleId]/             # 에디션 최초 판매글: 남은 수량, 구매·닫기, 판매글로 생긴 거래 (+ _components/SaleActions, D16)
+│  │  └─ _components/             # 이 페이지 전용 (ListingInfo). 거래 버튼 ListingActions·DisputeForm은 판매글 화면과 함께 쓰므로 components/listing/
+│  ├─ sales/[saleId]/             # 에디션 최초 판매글: 남은 수량, 구매·닫기, 판매글로 생긴 거래, 구매자 수령 승인·아티스트 일괄 정산 (+ _components/SaleActions, SaleTradePanel, D16)
 │  ├─ tokens/[tokenId]/           # NFT 정보, 정책, 거래 이력 (page.tsx + _components/TokenHeader, TokenTracklist, TradeTimeline)
 │  ├─ mint/                       # 아티스트 NFT 발행 (page.tsx + _components/MintForm)
 │  ├─ sell/[tokenId]/             # 판매 등록 (page.tsx + _components/SellForm, ConditionFields, EditionSaleForm — 에디션 판매글 열기). NFT 선택은 my의 보유 NFT 목록에서
@@ -99,7 +99,8 @@ b-side/
 │  │  ├─ conditionHistory.ts      # 이전 완료 거래 기록과의 모순 경고 (6.7, A1)
 │  │  ├─ ai.ts                    # AI 사진 크기·요청 크기 상한 (6.7, A2)
 │  │  ├─ metadata.ts              # NFT 메타데이터에서 상품 이름·대표 이미지 CID 읽기 (6.1)
-│  │  ├─ edition.ts               # 에디션 발행 수량 확인, 일련번호 표시 "100개 중 37번" (4.1, D16)
+│  │  ├─ edition.ts               # 에디션 발행 수량 확인, 일련번호 표시 "100개 중 37번", 판매글 남은 수량 (4.1, D16)
+│  │  ├─ claim.ts                 # 기한 지난 정산 청구 대상 고르기, 일괄 정산 나누기 (4.3, D16)
 │  │  ├─ dispute.ts               # 분쟁 사유 목록·입력 확인·기록 형식 확인·Pinata 꼬리표 값 (6.8)
 │  │  ├─ historyFacts.ts          # AI 이력 요약에 넘길 사실 목록 계산 (6.7, A3)
 │  │  └─ tracklist.ts             # 토큰 페이지 트랙리스트: A면·B면 나누기, 로열티 합계 (3.3)
@@ -347,8 +348,8 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 - `list()` 검사 순서: ① NFT의 `escrow()`가 이 컨트랙트인지 (`EscrowNotRegistered`) ② 호출자가 소유자인지 (`NotTokenOwner`) ③ CID가 비어 있지 않은지 ④ 가격 > 0 ⑤ 가격 규칙. ①은 NFT에 등록되지 않은 에스크로로 거래하면 최초 판매 자격 판정과 직접 전송 차단이 어긋나기 때문에 둔다.
 - 이벤트를 먼저 기록하고 NFT 전송(외부 호출)은 함수 마지막에 둔다 (Checks-Effects-Interactions).
 - 취소 사유는 `enum CancelReason { SellerCancelled, SellerRefunded, DisputeRefunded }`로 `Cancelled` 이벤트에 기록한다.
-- 오류(custom error): `SaleNotFound(saleId)`, `SaleNotOpen(saleId)`, `SaleAlreadyOpen(editionId, saleId)`, `NotEditionArtist`, `EscrowNotApproved`, `NoAvailableToken(editionId)`, `SoldOut(saleId)`(에디션 판매글), `ZeroAddress`, `ZeroConfirmPeriod`, `EscrowNotRegistered`, `ListingNotFound(id)`, `InvalidStatus(id, current)`, `NotTokenOwner`, `NotSeller`, `NotBuyer`, `EmptyConditionCID`, `ZeroPrice`, `PrimaryPriceMismatch(initialPrice, price)`, `PriceExceedsCap(cap, price)`, `SelfPurchase`, `IncorrectPayment(price, sent)`, `DeadlinePassed`, `DeadlineNotReached`, `NothingToWithdraw`, `WithdrawFailed`
-- 상태를 바꾸는 함수는 `openPrimarySale`, `closePrimarySale`, `buyPrimary`(에디션 판매글), `list`, `cancelListing`, `buy`, `confirmReceipt`, `claimAfterTimeout`, `refundBySeller`, `openDispute`, `resolveDispute`, `withdraw`와 AccessControl 기본 함수뿐이다. 관리자용 자금 이동 함수는 없다 (테스트로 확인).
+- 오류(custom error): `SaleNotFound(saleId)`, `SaleNotOpen(saleId)`, `SaleAlreadyOpen(editionId, saleId)`, `NotEditionArtist`, `EscrowNotApproved`, `NoAvailableToken(editionId)`, `SoldOut(saleId)`(에디션 판매글), `InvalidBatchSize(length)`, `NothingToClaim`(일괄 정산), `ZeroAddress`, `ZeroConfirmPeriod`, `EscrowNotRegistered`, `ListingNotFound(id)`, `InvalidStatus(id, current)`, `NotTokenOwner`, `NotSeller`, `NotBuyer`, `EmptyConditionCID`, `ZeroPrice`, `PrimaryPriceMismatch(initialPrice, price)`, `PriceExceedsCap(cap, price)`, `SelfPurchase`, `IncorrectPayment(price, sent)`, `DeadlinePassed`, `DeadlineNotReached`, `NothingToWithdraw`, `WithdrawFailed`
+- 상태를 바꾸는 함수는 `openPrimarySale`, `closePrimarySale`, `buyPrimary`(에디션 판매글), `claimAfterTimeoutBatch`(일괄 정산), `list`, `cancelListing`, `buy`, `confirmReceipt`, `claimAfterTimeout`, `refundBySeller`, `openDispute`, `resolveDispute`, `withdraw`와 AccessControl 기본 함수뿐이다. 관리자용 자금 이동 함수는 없다 (테스트로 확인).
 
 에디션 최초 판매글 (D16, E2):
 - 아티스트가 판매글 하나를 열면 여러 구매자가 한 개씩 산다. 구매마다 일반 거래(`Listing`)가 하나씩 **바로 LOCKED로** 생기고, 이후 수령 승인·정산 청구·판매자 환불·분쟁·중재는 일반 거래와 같다 (4.3 상태 머신을 그대로 쓴다). 거래 하나 = 구매자 한 명 = NFT 한 개 구조는 바뀌지 않는다.
@@ -388,6 +389,7 @@ app ──▶ components ──▶ hooks ──▶ lib/tx, lib/wallet ──▶ 
 | `openPrimarySale(editionId, cid)` / `closePrimarySale(saleId)` | 에디션 아티스트 | 거래 상태 변화 없음 | 열기: 전체 승인, 열린 판매글 없음, 살 수 있는 NFT 있음 | 판매글 열기·닫기 (4.2) |
 | `confirmReceipt(id)` | 구매자 | LOCKED → COMPLETED | 기한과 무관 | 정산 (5.1) |
 | `claimAfterTimeout(id)` | 판매자 | LOCKED → COMPLETED | `block.timestamp ≥ deadline` | 정산 (5.1) |
+| `claimAfterTimeoutBatch(ids)` | 판매자 | 각 거래 LOCKED → COMPLETED | 1 ~ `MAX_CLAIM_BATCH`(100)건. 거래마다 `claimAfterTimeout`과 같은 조건 | 조건이 맞는 거래만 정산하고 나머지(남의 거래, 수령 승인·분쟁 등으로 상태가 바뀐 거래, 기한 전, 없는 ID, 중복)는 건너뛴다. 하나도 없으면 `NothingToClaim`. 에디션 판매처럼 거래가 많은 판매자의 서명 횟수를 줄인다 (100건 약 667만 gas) |
 | `refundBySeller(id)` | 판매자 | LOCKED → CANCELLED | 기한과 무관 | 구매자 환불액 적립, NFT 판매자 반환 (D4) |
 | `openDispute(id)` | 구매자 | LOCKED → DISPUTED | `block.timestamp < deadline` | 자동 정산 보류 (D5) |
 | `resolveDispute(id, true)` | `ARBITER_ROLE` | DISPUTED → CANCELLED | – | 구매자 환불액 적립, NFT 판매자 반환 (D5) |
@@ -583,7 +585,7 @@ seed 인자 (환경 변수): `METADATA_URI`(필수, `ipfs://<CID>`), `CONDITION_
 | `/listings/[id]` | LISTED: 구매 `buy`(판매자 외) / 등록 취소 `cancelListing`(판매자). LOCKED: 수령 승인 `confirmReceipt`·분쟁 제기(사유 기록 업로드 6.8 → `openDispute`, 구매자, 기한 전에만 활성) / 정산 청구 `claimAfterTimeout`(판매자, 기한 전에는 비활성)·전액 환불 `refundBySeller`(판매자, 기한과 무관) | 상태·역할별. DISPUTED·종료 상태는 안내 문구만 |
 | `/my` | 출금 `withdraw` (본인) | 조회 계정과 연결 계정이 같을 때 |
 | `/sell/[tokenId]` (에디션 판매글) | 업로드 확인 서명(이 NFT 소유 확인) → 최초 판매 상태 기록 작성(6.3) → 에스크로 사용 승인(처음 한 번) → `openPrimarySale` | 여러 개 에디션이고 아티스트가 최초 판매 자격이 남은 NFT를 보유할 때. 열린 판매글이 있으면 링크만 |
-| `/sales/[saleId]` | 구매 `buyPrimary`(아티스트 외) → 영수증의 `Listed`로 거래 번호를 찾아 거래 화면 링크 / 닫기 `closePrimarySale`(아티스트) | 열린 판매글일 때. 살 수 있는 NFT가 0개면 구매 버튼 비활성 |
+| `/sales/[saleId]` | 구매 `buyPrimary`(아티스트 외) → 영수증의 `Listed`로 거래 번호를 찾아 거래 화면 링크 / 닫기 `closePrimarySale`(아티스트). 판매글로 생긴 거래 처리: 구매자 "내 구매"(수령 대기 거래의 수령 승인·분쟁 제기), 아티스트 "판매자 처리"(기한 지난 거래 `claimAfterTimeoutBatch`, 100건씩 나눠 서명 / 거래별 정산 청구·전액 환불). 거래별 버튼은 거래 상세와 같은 `ListingActionsFor` | 구매·닫기는 열린 판매글일 때. 살 수 있는 NFT가 0개면 구매 버튼 비활성. 거래 처리는 닫힌 뒤에도 가능 |
 
 - 판매자 환불(`refundBySeller`)과 분쟁 제기(`openDispute`)는 Phase 2에서 거래 상세에, 중재(`resolveDispute`)는 `/admin`에 추가했다. 분쟁 사유는 구매자가 제기 전에 IPFS 기록으로 남긴다(6.8). 중재 목록은 상품 이름·가격·판매자·구매자·구매 시각과 분쟁 사유 기록을 보이고, 상품 상태 기록은 거래 상세 링크로 확인한다.
 
@@ -941,7 +943,7 @@ seed 인자 (환경 변수): `METADATA_URI`(필수, `ipfs://<CID>`), `CONDITION_
 - **BSideNFT**: 에디션 발행(연속 ID·일련번호·공통 정책·URI, 수량 경계 0·1·100·101, 100개 발행 가스 측정, 토큰별 최초 판매 자격, getTokens의 에디션 값), 아티스트 권한 검사, 활동명 등록(권한 부여·갱신·관리자 전용·0 주소·빈 이름·64바이트 경계·회수 후 기록 유지), 정책별 bps 범위 검증, 빈 URI·0 가격 거부, 정책 불변, `setEscrow` 1회 제한, 에스크로 직접 전송 차단(소유자·대리인, `transferFrom`·`safeTransferFrom`), 최초 판매 자격 판정(외부 전송, 대리인 전송, 에스크로 예치·반환, 거래 완료, 재판매자 예치·반환)
 - **BSideNFT + BSideEscrow 통합**: 실제 에스크로의 `list`·취소·완료를 거칠 때 최초 판매 자격이 4.1의 표대로 바뀌는지
 - **BSideEscrow 상태 전이**: 표 4.3의 모든 전이에 대해 허용 케이스와 거부 케이스(잘못된 호출자, 잘못된 상태)
-- **에디션 판매글 (D16)**: 열기(아티스트·CID·없는 에디션·승인 없음·중복·살 수 있는 NFT 없음), 구매(가장 앞 번호, LOCKED 거래·이벤트·saleId, 금액·본인·없는 판매글, 외부 이전·낱개 등록 번호 건너뛰기, 품절, 승인 끈 뒤 실패), 이후 흐름(수령 승인 정산·로열티 없음, 판매자 환불·분쟁 환불 번호 재판매, 기한 정산), 닫기(아티스트만, 닫힌 뒤 구매 불가, 다시 열기), 마지막 번호 구매 가스, 자금 보존
+- **에디션 판매글 (D16)**: 열기(아티스트·CID·없는 에디션·승인 없음·중복·살 수 있는 NFT 없음), 구매(가장 앞 번호, LOCKED 거래·이벤트·saleId, 금액·본인·없는 판매글, 외부 이전·낱개 등록 번호 건너뛰기, 품절, 승인 끈 뒤 실패), 이후 흐름(수령 승인 정산·로열티 없음, 판매자 환불·분쟁 환불 번호 재판매, 기한 정산), 닫기(아티스트만, 닫힌 뒤 구매 불가, 다시 열기), 일괄 정산(조건 맞는 거래만 정산·나머지 건너뛰기, NothingToClaim, 0·101건 거부, 100건 가스), 마지막 번호 구매 가스, 자금 보존
 - **기한 경계**: Hardhat 시간 조작으로 `deadline − 1`, `deadline`, `deadline + 1` 시점의 분쟁 제기와 자동 정산 검증
 - **가격 규칙**: 최초 판매가 일치, 상한 경계값(정확히 상한, 상한 + 1 wei), 아티스트 재판매
 - **정산**: 로열티 계산(소수점 버림), 판매자가 아티스트인 경우 로열티 0, 금액 합계 일치

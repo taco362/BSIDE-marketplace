@@ -4,7 +4,7 @@
  *
  * 화면 연결: list, cancelListing, buy, confirmReceipt, claimAfterTimeout, withdraw (Phase 1),
  * refundBySeller, openDispute (Phase 2, 거래 상세), resolveDispute (Phase 2, 관리자 분쟁 중재),
- * openPrimarySale, closePrimarySale, buyPrimary (에디션 최초 판매글, D16)
+ * openPrimarySale, closePrimarySale, buyPrimary, claimAfterTimeoutBatch (에디션 최초 판매글, D16)
  */
 import type { ContractTransactionResponse, Signer, TransactionReceipt } from "ethers";
 import { DEPLOYMENT, getEscrowContract } from "@/lib/contracts";
@@ -49,6 +49,14 @@ export function confirmReceipt(signer: Signer, listingId: number): Promise<Contr
 /** 기한 경과 후 정산 청구 (판매자, LOCKED → COMPLETED, D2) */
 export function claimAfterTimeout(signer: Signer, listingId: number): Promise<ContractTransactionResponse> {
   return getEscrowContract(signer).claimAfterTimeout(listingId);
+}
+
+/**
+ * 기한이 지난 여러 거래를 한 번에 정산 청구 (판매자, 최대 MAX_CLAIM_BATCH건, D2·D16).
+ * 컨트랙트는 조건이 맞지 않는 거래를 건너뛰고, 하나도 정산하지 못하면 거부한다 (NothingToClaim)
+ */
+export function claimAfterTimeoutBatch(signer: Signer, listingIds: number[]): Promise<ContractTransactionResponse> {
+  return getEscrowContract(signer).claimAfterTimeoutBatch(listingIds);
 }
 
 /** 판매자 자발적 전액 환불 (판매자, LOCKED → CANCELLED, D4). 기한과 무관 */

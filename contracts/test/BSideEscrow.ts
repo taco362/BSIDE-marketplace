@@ -719,6 +719,7 @@ describe("BSideEscrow", () => {
           "closePrimarySale",
           "openPrimarySale",
           "claimAfterTimeout",
+          "claimAfterTimeoutBatch", // 판매자 본인 거래만 정산 (일반 정산과 같은 결과)
           "confirmReceipt",
           "grantRole",
           "list",
@@ -1185,6 +1186,72 @@ describe("BSideEscrow", () => {
         await ctx.escrow.connect(ctx.artist).openPrimarySale(1n, CID);
         expect(await ctx.escrow.openSaleOf(1n)).to.equal(2n);
         expect((await saleView(ctx, 2n)).available).to.equal(4n);
+      });
+    });
+
+    describe("기한 경과 일괄 정산 청구 claimAfterTimeoutBatch", () => {
+      it("기한이 지난 내 거래만 정산하고, 수령 승인된·분쟁 중·기한 전·남의 거래·없는 ID·중복은 건너뛴다", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        const a = await buyOne(ctx, ctx.buyer); // 기한 경과 → 정산
+        const b = await buyOne(ctx, ctx.otherBuyer); // 기한 경과 → 정산
+        const confirmed = await buyOne(ctx, ctx.buyer); // 구매자가 이미 수령 승인
+        const disputed = await buyOne(ctx, ctx.other); // 분쟁 중
+        await ctx.escrow.connect(ctx.buyer).confirmReceipt(confirmed.listingId);
+        await ctx.escrow.connect(ctx.other).openDispute(disputed.listingId);
+        await time.increase(CONFIRM_PERIOD);
+        const late = await buyOne(ctx, ctx.buyer); // 기한 전
+        const resale = await lockedResale(ctx); // 다른 판매자(reseller)의 거래, 아직 기한 전
+        await time.increase(CONFIRM_PERIOD); // resale·late도 기한 경과
+
+        const ids = [a.listingId, b.listingId, confirmed.listingId, disputed.listingId, resale.listingId, 999n, a.listingId];
+        await expect(ctx.escrow.connect(ctx.artist).claimAfterTimeoutBatch(ids))
+          .to.emit(ctx.escrow, "Completed")
+          .withArgs(a.listingId, a.tokenId, ctx.artist.address, ctx.buyer.address, PRICE, 0n, CID);
+
+        expect((await getListing(ctx, a.listingId)).status).to.equal(COMPLETED);
+        expect((await getListing(ctx, b.listingId)).status).to.equal(COMPLETED);
+        expect((await getListing(ctx, disputed.listingId)).status).to.equal(DISPUTED);
+        expect((await getListing(ctx, late.listingId)).status).to.equal(LOCKED); // 목록에 없음
+        expect((await getListing(ctx, resale.listingId)).status).to.equal(LOCKED); // 남의 거래
+        expect(await ctx.nft.ownerOf(a.tokenId)).to.equal(ctx.buyer.address);
+        expect(await ctx.nft.ownerOf(b.tokenId)).to.equal(ctx.otherBuyer.address);
+        // 수령 승인 1건 + 일괄 정산 2건 + lockedResale 준비 중 완료된 다른 NFT의 최초 판매 1건
+        expect(await ctx.escrow.pendingWithdrawals(ctx.artist.address)).to.equal(PRICE * 4n);
+      });
+
+      it("정산할 거래가 하나도 없으면 NothingToClaim, 0건·101건은 InvalidBatchSize", async () => {
+        const ctx = await networkHelpers.loadFixture(openedFixture);
+        const { listingId } = await buyOne(ctx, ctx.buyer);
+        await expect(ctx.escrow.connect(ctx.artist).claimAfterTimeoutBatch([listingId])).to.be.revertedWithCustomError(
+          ctx.escrow,
+          "NothingToClaim",
+        ); // 기한 전
+        await time.increase(CONFIRM_PERIOD);
+        await expect(ctx.escrow.connect(ctx.buyer).claimAfterTimeoutBatch([listingId])).to.be.revertedWithCustomError(
+          ctx.escrow,
+          "NothingToClaim",
+        ); // 판매자가 아님
+        await expect(ctx.escrow.connect(ctx.artist).claimAfterTimeoutBatch([]))
+          .to.be.revertedWithCustomError(ctx.escrow, "InvalidBatchSize")
+          .withArgs(0n);
+        const tooMany = Array.from({ length: 101 }, () => listingId);
+        await expect(ctx.escrow.connect(ctx.artist).claimAfterTimeoutBatch(tooMany))
+          .to.be.revertedWithCustomError(ctx.escrow, "InvalidBatchSize")
+          .withArgs(101n);
+      });
+
+      it("100건 일괄 정산 가스가 트랜잭션당 상한보다 충분히 작다", async () => {
+        const ctx = await networkHelpers.loadFixture(deployFixture);
+        await ctx.nft.connect(ctx.artist).mint(URI, PRICE, Royalty, 500, 100);
+        await ctx.nft.connect(ctx.artist).setApprovalForAll(ctx.escrowAddress, true);
+        await ctx.escrow.connect(ctx.artist).openPrimarySale(1n, CID);
+        const ids: bigint[] = [];
+        for (let i = 0; i < 100; i++) ids.push((await buyOne(ctx, ctx.buyer)).listingId);
+        await time.increase(CONFIRM_PERIOD);
+        const receipt = await (await ctx.escrow.connect(ctx.artist).claimAfterTimeoutBatch(ids)).wait();
+        console.log(`      100건 일괄 정산 가스: ${receipt!.gasUsed.toLocaleString()}`);
+        expect(receipt!.gasUsed < 10_000_000n).to.equal(true);
+        expect(await ctx.escrow.pendingWithdrawals(ctx.artist.address)).to.equal(PRICE * 100n);
       });
     });
 

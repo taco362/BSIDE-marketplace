@@ -68,6 +68,9 @@ const REVERT_MESSAGES: Record<string, (args: Args) => string> = {
   EscrowNotApproved: () => "에스크로 사용 승인이 필요합니다. 판매글 열기를 다시 시도하세요.",
   NoAvailableToken: () => "판매할 수 있는 NFT가 없습니다 (아티스트가 보유하고 최초 판매 자격이 남은 NFT가 없음).",
   SoldOut: () => "지금 구매할 수 있는 NFT가 없습니다 (모두 판매되었거나 거래 진행 중). 새로고침 후 다시 확인하세요.",
+  // 일괄 정산 청구
+  InvalidBatchSize: (a) => `한 번에 정산 청구할 수 있는 거래는 1~100건입니다 (요청 ${a[0]}건).`,
+  NothingToClaim: () => "정산 청구할 수 있는 거래가 없습니다 (기한 전이거나 이미 처리됨). 새로고침 후 다시 확인하세요.",
 };
 
 /** 오류 객체 안에서 revert data(0x로 시작하는 4바이트 이상)를 찾는다. */

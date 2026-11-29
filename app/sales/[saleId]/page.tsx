@@ -19,7 +19,8 @@ import { SaleActions } from "./_components/SaleActions";
 
 /**
  * 에디션 최초 판매글 (D16, architecture.md 6.2): 남은 수량, 구매·닫기 버튼, 이 판매글로 생긴 거래 목록.
- * 구매하면 일반 거래(LOCKED)가 생기고, 수령 승인·분쟁은 그 거래 화면에서 한다.
+ * 구매하면 일반 거래(LOCKED)가 생긴다. 수령 승인·분쟁 제기(구매자)와 정산 청구·환불(아티스트)은 이 화면에서도 할 수 있고,
+ * 기한 지난 거래는 한 번에 정산 청구한다. 자세한 기록은 거래 상세에서 본다.
  */
 export default function SalePage({ params }: PageProps<"/sales/[saleId]">) {
   return (
@@ -42,6 +43,11 @@ async function SaleDetail({ params }: Pick<PageProps<"/sales/[saleId]">, "params
     reader.getAccounts([sale.artist]),
   ]);
   const buyerAccounts = await reader.getAccounts(listings.map((l) => l.listing.buyer));
+  // 구매자·아티스트가 이 화면에서 바로 수령 승인·정산 청구·환불할 수 있게 넘긴다 (거래 처리는 거래 상세와 같은 버튼)
+  const trades = listings.map(({ listing, token: t }) => ({
+    listing,
+    label: `NFT #${t.tokenId}${editionLabel(t.edition) ? ` · ${editionLabel(t.edition)}` : ""}`,
+  }));
 
   return (
     <div className="flex flex-col gap-12">
@@ -63,8 +69,8 @@ async function SaleDetail({ params }: Pick<PageProps<"/sales/[saleId]">, "params
       </CoverHeader>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">구매하기</h2>
-        <SaleActions sale={sale} />
+        <h2 className="text-lg font-semibold">구매·거래 처리</h2>
+        <SaleActions sale={sale} trades={trades} />
       </section>
 
       <section className="flex flex-col gap-3">
