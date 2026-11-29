@@ -9,7 +9,7 @@
 - **단계**: Phase 1 완료 (7단계 Sepolia 배포·시연 확인, 2026-11-27). Phase 2 완료 (업로드 U1~U4, 판매자 환불·분쟁 제기 R1, 분쟁 중재 R2, 분쟁 사유 기록 R2b, 예외 상황 테스트 R3, 2026-11-28). AI 보조 기능 A1~A3 완료 (D14)
 - **최근 완료**: Phase 2 R1~R3 (브랜치 `feature/dispute-refund`, `main` 병합 전)
 - **진행 중**: 한정판 에디션 (D16, 브랜치 `feature/edition`, `feature/design-system`에서 분기). E1 커밋 완료, E2 완료(사용자 화면 확인)
-- **다음 작업**: Sepolia 화면 확인(아티스트 등록·발행·판매글) → `main` 병합·push. Sepolia 재배포는 완료·시연 데이터 준비 → `main` 병합. 그 후 Phase 3 범위 결정
+- **다음 작업**: Sepolia 재배포 완료. Sepolia 화면 확인(아티스트 등록·발행·판매글)과 시연 데이터 준비 → `main` 병합·push. 그 후 Phase 3 범위 결정
 - **시연 주소**: https://bside-marketplace.vercel.app (Sepolia)
 - **저장소 상태**: `contracts/` Hardhat 3 프로젝트 (컨트랙트 2종, 배포·발행 스크립트) + `lib/contracts/` (ABI, 로컬 배포 정보) + 프론트 조회 화면 (목록, 거래 상세, 토큰 이력)과 지갑 연결 + 거래 화면 (관리자, 발행, 판매 등록, 구매·수령 승인·정산 청구·등록 취소, 내 거래·출금)
 
