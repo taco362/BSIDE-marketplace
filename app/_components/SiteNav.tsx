@@ -7,6 +7,7 @@ import type { AccountRoles } from "@/lib/api/account";
 const LINKS: { href: string; label: string; role?: keyof AccountRoles }[] = [
   { href: "/", label: "판매 목록" },
   { href: "/my", label: "내 거래" },
+  { href: "/appraisal", label: "공동 감정" },
   { href: "/mint", label: "NFT 발행", role: "artist" },
   { href: "/admin", label: "관리자", role: "admin" },
 ];

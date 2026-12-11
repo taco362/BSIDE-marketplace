@@ -14,7 +14,9 @@
   },
   "dependencies": {
     "ethers": "^6.17.0",
+    "jose": "6.2.18",
     "next": "16.4.6",
+    "openid-client": "6.9.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1"

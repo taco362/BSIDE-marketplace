@@ -6,7 +6,7 @@
  * 2. 서버 빌드 결과(.next/server)에도 키 값이 박혀 있지 않은지 (빌드 때 값이 코드에 들어가는 실수)
  * 3. 저장소에 올라간 파일에 .env 파일(.env.example 제외)이나 키 형식의 문자열이 없는지
  * 4. 소스에 NEXT_PUBLIC_ 변수가 없는지 (이 프로젝트는 브라우저용 환경 변수를 쓰지 않는다)
- * 5. (선택) 실제 키 값 비교: 실행한 사람의 환경 변수에 PINATA_JWT·GEMINI_API_KEY·RPC_URL이 있으면 그 값이 빌드 결과에 있는지
+ * 5. (선택) 실제 키 값 비교: 실행한 사람의 환경 변수에 PINATA_JWT·GEMINI_API_KEY·RPC_URL·KEYCLOAK_CLIENT_SECRET·SESSION_SECRET이 있으면 그 값이 빌드 결과에 있는지
  *    찾는다. 값은 출력하지 않는다. 예: node --env-file=.env.local --import tsx scripts/check-secrets.ts
  *    (기본 실행은 .env.local을 읽지 않고 형식으로만 찾는다)
  */
@@ -34,6 +34,8 @@ const KEY_PATTERNS: Pattern[] = [
 const BROWSER_ONLY_PATTERNS: Pattern[] = [
   { name: "환경 변수 이름 PINATA_JWT", regex: /PINATA_JWT/ },
   { name: "환경 변수 이름 GEMINI_API_KEY", regex: /GEMINI_API_KEY/ },
+  { name: "환경 변수 이름 KEYCLOAK_CLIENT_SECRET", regex: /KEYCLOAK_CLIENT_SECRET/ },
+  { name: "환경 변수 이름 SESSION_SECRET", regex: /SESSION_SECRET/ },
   { name: "환경 변수 이름 RPC_URL", regex: /\bRPC_URL\b/ },
   { name: "서버 조회 RPC 주소 (publicnode)", regex: /publicnode\.com/ },
   { name: "Pinata API 주소 (lib/ipfs/pinata.ts)", regex: /(uploads|api)\.pinata\.cloud/ },
@@ -101,7 +103,7 @@ const publicVars = git(["grep", "-l", "NEXT_PUBLIC_", "--", "app", "lib", "compo
 for (const file of publicVars) problems.push(`소스: NEXT_PUBLIC_ 변수 사용 — ${file}`);
 
 // 5. 실제 값 비교 (선택)
-const secretNames = ["PINATA_JWT", "GEMINI_API_KEY", "RPC_URL"] as const;
+const secretNames = ["PINATA_JWT", "GEMINI_API_KEY", "RPC_URL", "KEYCLOAK_CLIENT_SECRET", "SESSION_SECRET"] as const;
 const provided = secretNames.filter((name) => (process.env[name] ?? "").length >= 8);
 if (provided.length === 0) {
   notes.push("실제 키 값 비교: 건너뜀 (환경 변수 없음, 형식으로만 검사)");

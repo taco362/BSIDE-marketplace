@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Black_Han_Sans, IBM_Plex_Mono, IBM_Plex_Sans_KR } from "next/font/google";
+import { AccountMenu } from "@/components/account/AccountMenu";
 import { ConnectButton } from "@/components/wallet/ConnectButton";
 import { SiteNav } from "./_components/SiteNav";
 import "./globals.css";
@@ -44,7 +46,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </Link>
               <SiteNav />
             </div>
-            <ConnectButton />
+            <div className="flex items-center gap-3">
+              {/* 계정 로그인(감정 기능, D17)은 세션 쿠키를 읽으므로 Suspense 안에서 따로 그린다 */}
+              <Suspense fallback={null}>
+                <AccountMenu />
+              </Suspense>
+              <ConnectButton />
+            </div>
           </div>
         </header>
         <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</div>
