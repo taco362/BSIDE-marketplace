@@ -10,9 +10,12 @@
     "test": "tsx --test \"tests/**/*.test.ts\"",
     "test:tx": "tsx --test \"tests/tx/*.integration.ts\"",
     "test:api": "tsx --test \"tests/api/*.integration.ts\"",
-    "check:secrets": "tsx scripts/check-secrets.ts"
+    "check:secrets": "tsx scripts/check-secrets.ts",
+    "appraisers:export": "tsx scripts/export-trusted-appraisers.ts"
   },
   "dependencies": {
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
     "ethers": "^6.17.0",
     "jose": "6.2.18",
     "next": "16.4.6",
