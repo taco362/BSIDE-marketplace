@@ -1034,9 +1034,21 @@ seed 인자 (환경 변수): `METADATA_URI`(필수, `ipfs://<CID>`), `CONDITION_
 
 ### 10.5 감정 신청과 인증서 검증
 
-- 감정 신청: A 서버가 세션의 사용자 Access 토큰으로 B `POST /api/requests`를 호출한다. 소유 확인은 B가 체인을 직접 조회해 다시 한다.
-- 인증서 조회: 토큰 페이지 서버가 B `GET /api/certificates`로 가져와 클라이언트 컴포넌트에 넘긴다. B가 응답하지 않으면 그 영역에만 안내를 표시한다(토큰 페이지의 다른 내용은 그대로).
-- 검증: 브라우저에서 B와 같은 `lib/appraisal-protocol/`(B 저장소에서 복사, 테스트 벡터로 일치 확인)의 `verifyCertificate`를 실행한다. 신뢰 감정사 목록은 A가 고정한 `lib/appraisal/trustedAppraisers.json`을 쓰고, 인증서 안의 공개키는 신뢰하지 않는다.
-- 추가로 인증서의 chainId·컨트랙트가 `DEPLOYMENT`와 같은지, tokenId가 지금 페이지의 토큰인지 확인한다.
-- 변조 테스트: 화면에 있는 사본의 결과 한 글자를 바꿔 다시 검증하고 실패를 보인다(저장된 데이터는 바꾸지 않음).
+| 파일 | 역할 |
+|---|---|
+| `lib/appraisal-protocol/` | B와 공유하는 BLS 프로토콜 (B 저장소에서 그대로 복사, 수정 금지). `@noble/curves`·`@noble/hashes` 2.4.0 고정 |
+| `tests/appraisal/vectors/appraisal-v1.json` | B가 만든 테스트 벡터 사본. `tests/appraisal/vectors.test.ts`가 A에서 같은 값이 나오는지 확인 |
+| `lib/appraisal/verify.ts` | A의 추가 확인(이 페이지의 NFT인지) + `verifyCertificate`, 변조 시연용 사본 만들기 (서버·브라우저 공용) |
+| `lib/appraisal/trusted.ts`, `trustedAppraisers.json` | A가 고정한 신뢰 감정사 목록 |
+| `scripts/export-trusted-appraisers.ts` | `npm run appraisers:export`: B `GET /api/appraisers`에서 승인·폐기 키를 가져와 PoP를 다시 검증한 뒤 목록 파일을 쓴다 (승인 대기 키 제외, 하나라도 검증 실패면 쓰지 않음) |
+| `lib/data/appraisal/certificates.ts` | B `GET /api/certificates` 조회 (server-only, 4초 제한) |
+| `lib/appraisal/requests.ts`, `app/api/appraisal/requests/route.ts` | 감정 신청 (`member`, 연동 지갑, 소유 확인 후 B `POST /api/requests`) |
+| `components/appraisal/CertificateView.tsx` | 인증서 표시, 브라우저 검증, 변조 테스트 버튼 |
+
+- 감정 신청: `/appraisal` 화면에서 연동 지갑이 가진 NFT(판매 등록 중 제외)마다 신청 버튼을 둔다. A 서버는 역할·연동 지갑·현재 소유자를 확인한 뒤 세션의 사용자 Access 토큰(azp `bside-market`, aud `bside-appraisal`)으로 B `POST /api/requests`를 호출한다. 소유 확인은 B가 체인을 직접 조회해 다시 한다.
+- 인증서 조회: 토큰 페이지의 "공동 감정" 영역(Suspense)에서 서버가 B `GET /api/certificates`로 가져와 클라이언트 컴포넌트에 넘긴다. B가 응답하지 않으면 그 영역에만 안내를 표시한다(토큰 페이지의 다른 내용은 그대로). 로그인 없이 누구나 볼 수 있다.
+- 검증: 브라우저에서 `verifyCertificateForToken`을 실행한다. 인증서의 chainId·컨트랙트가 `DEPLOYMENT`와 같은지, tokenId가 지금 페이지의 토큰인지 확인한 뒤 B와 같은 `verifyCertificate`(신뢰 목록·PoP·폐기 시각·3항목 3명·certificateId·집계 서명 페어링 `e(g₁, σ) = ∏ e(pkᵢ, H(mᵢ))`, min-pk)를 실행한다. 인증서 안의 공개키는 신뢰하지 않는다.
+- 변조 테스트: 화면 사본만 바꿔 다시 검증한다(저장된 데이터는 바꾸지 않음). ① 초판 여부 뒤집기 ② 다른 NFT 번호로 재사용. certificateId는 누구나 다시 계산할 수 있는 해시이므로 함께 다시 계산한다. 그래서 실패는 해시 비교가 아니라 집계 서명 페어링 검증에서 일어난다.
+- 보유자: 소유자 변경 안내에 쓰는 현재 보유자는 NFT 소유자, 판매 등록 중이면 진행 중인 거래(LISTED·LOCKED·DISPUTED)의 판매자다.
 - 고지: 인증서는 감정 결과의 출처와 무결성만 보장하며 실물의 진품 여부를 보장하지 않는다. 감정 이후 소유자가 바뀌었으면 함께 안내한다.
+- B의 프로토콜이 바뀌면: B에서 벡터를 다시 만든 뒤 `lib/appraisal-protocol/`과 벡터 파일을 다시 복사하고 `npm test`로 일치를 확인한다.

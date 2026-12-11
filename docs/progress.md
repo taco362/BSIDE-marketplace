@@ -660,9 +660,9 @@
 | S2 | Keycloak compose·realm 설정 (클라이언트 2개, 역할 3개, wallet_address 수정 차단, mapper, back-channel URL, 시연 계정 5개) | ☑ 완료 (Keycloak 실행·realm 가져오기 확인) |
 | S3 | 사이트 A 로그인·로그아웃·back-channel logout·서버 권한 확인, 헤더 로그인 표시, `/appraisal` 화면 | ◐ HTTP 흐름 확인 완료. 브라우저 화면 확인은 사용자 |
 | S4 | 계정-지갑 연동 (일회용 nonce·5분·목적 포함 서명, Keycloak Admin API 기록) | ◐ HTTP 흐름 확인 완료(테스트 지갑). MetaMask 연동은 사용자 화면 확인 |
-| S6 | 감정 신청 (A → B API) | ☐ 사이트 B API 준비 후 |
-| S7 | 토큰 페이지 감정 인증서 조회·브라우저 BLS 검증·변조 테스트 | ☐ 사이트 B `lib/appraisal-protocol/` 준비 후 |
-| 확인 | 로그아웃 확인표 (architecture.md 10.3), 시연 시나리오 1~12 | ☐ |
+| S6 | 감정 신청 (A → B API) | ◐ A 쪽 구현·거부 경로 확인. 성공 경로는 B의 `POST /api/requests`(B3) 준비 후 |
+| S7 | 토큰 페이지 감정 인증서 조회·브라우저 BLS 검증·변조 테스트 | ◐ 구현·브라우저 확인(가짜 b-signed). 실제 b-signed 인증서·신뢰 목록 내보내기는 B3 이후 |
+| 확인 | 로그아웃 확인표 (architecture.md 10.3), 시연 시나리오 1~12 | ◐ A↔B SSO·로그아웃 확인표 사용자 브라우저 확인 완료 (2026-12-11). 시연 시나리오 전체는 b-signed B3~B5 후 |
 
 ### S0·S2~S4 (2026-12-11)
 
@@ -689,9 +689,27 @@
 
 미완성·확인 필요 (숨기지 않음):
 - 실제 브라우저 화면과 MetaMask 서명 창은 사용자가 확인해야 한다. 확인 중 member1에 테스트용 무작위 지갑을 연동해 두었으므로, MetaMask로 다시 연동하면 덮어쓴다
-- 사이트 B(`b-signed`)가 없어 A↔B SSO 이동과 B에서 시작한 로그아웃은 아직 확인하지 못했다
+- (해결, 2026-12-11) A↔B SSO는 b-signed B2 완료 후 사용자가 브라우저로 확인했다: A 로그인 후 B 접속 시 로그인 화면 없음, B 로그아웃 후 B 재로그인 요구, A 로그아웃 후 B 재로그인 요구(back-channel), 시크릿 창 로그인 요구, 로그아웃 후 Keycloak Sessions에 세션 없음
 - 사이트 A는 DB가 없어 back-channel 폐기 목록과 사용한 nonce가 서버 메모리에 있다. 서버를 재시작하면 지워진다(세션 수명 30분으로 피해 제한)
 - SSO는 로컬 시연 환경 전용이다. Vercel 시연 사이트에는 Keycloak 설정을 넣지 않는다
+
+### S7 인증서 검증·S6 감정 신청 (2026-12-11)
+
+- B의 `lib/appraisal-protocol/`(b-signed 커밋 `be54ddc`)을 그대로 복사, `@noble/curves`·`@noble/hashes` 2.4.0 고정. B 벡터 파일로 공개키·PoP·메시지·개별 서명·집계 서명·certificateId·`verifyCertificate` 결과가 모두 같음
+- 토큰 페이지 "공동 감정": b-signed 인증서 조회(실패 시 그 영역만 안내), 브라우저에서 검증(이 NFT인지 + B와 같은 검증), 감정 3항목 결과·공개키·집계 서명 표시, 진품 미보장 고지, 소유자 변경 안내, 변조 테스트 2종(초판 여부 뒤집기, 다른 NFT 재사용. ID를 다시 계산해도 페어링에서 실패)
+- 신뢰 목록: `lib/appraisal/trustedAppraisers.json`(현재 비어 있음), `npm run appraisers:export`로 b-signed에서 내보냄(PoP 재검증, 승인 대기 제외, 폐기 키는 revokedAt 포함)
+- 감정 신청: `/appraisal`에 연동 지갑의 보유 NFT 목록과 신청 버튼, `POST /api/appraisal/requests`(member·연동 지갑·현재 소유자 확인 후 b-signed 호출)
+
+테스트 결과:
+- `npm test`: 160건 통과 (벡터 일치 4건, A 검증·변조 8건 추가)
+- `tsc --noEmit`, `npm run lint`, `npm run build`, `npm run check:secrets` 통과
+- 화면 확인(가짜 b-signed: 지시문 규약대로 벡터 인증서를 돌려주는 임시 서버, 3011번): 인증서 3항목·고지·변조 영역 표시, A가 소문자 컨트랙트 주소로 조회, 인증서 없는 NFT는 "없습니다", 실제 b-signed(아직 API 없음)를 볼 때는 감정 영역만 안내하고 나머지 내용 정상
+- 헤드리스 Chrome에서 실제 클릭: 신뢰 목록이 비어 있으면 "신뢰 목록에 없습니다"로 실패. 임시로 벡터 감정사를 신뢰 목록에 넣고 빌드하면 "서명 검증 성공"(74ms), 변조 2종 모두 "집계 서명 검증에 실패", 원본 배지는 그대로. 확인 후 신뢰 목록을 비운 상태로 되돌리고 다시 빌드(빌드 결과에 테스트 키 없음 확인)
+- 감정 신청 API(실제 Keycloak 로그인): 로그인 없음 401, 지갑 미연동 403, 잘못된 번호 400, 연동 지갑이 소유하지 않은 NFT 403(b-signed 호출 전), 없는 NFT 400
+
+미완성·확인 필요:
+- 신청 성공 경로(A → b-signed `POST /api/requests`)는 b-signed B3와 NFT를 가진 실제 지갑 연동이 필요해 아직 확인하지 못했다
+- 실제 감정사 키가 생기면 `npm run appraisers:export`로 신뢰 목록을 만들어 커밋해야 인증서가 검증을 통과한다
 
 ## Phase 3 — 확장 기능
 
@@ -760,3 +778,5 @@
 | 2026-11-29 | Sepolia 재배포(에디션 컨트랙트), 화면 확인 후 `feature/design-system`·`feature/edition`을 `main`에 병합 |
 | 2026-12-11 | 암호학 과제용 SSO·공동 감정 시작(브랜치 `feature/sso-appraisal`). D17·D18 추가, architecture.md 10장, 사이트 B 지시문. Keycloak 설정 파일, 사이트 A 로그인·로그아웃·back-channel·권한 확인·지갑 연동 구현 (Keycloak 실제 확인 전) |
 | 2026-12-11 | Keycloak 실행 확인, 사이트 A 로그인·지갑 연동·SSO 재로그인·로그아웃·back-channel logout HTTP 흐름 33항목 통과. realm 자리표시자 형식 수정(`${X}`). 사이트 B 이름을 `b-signed`로 변경 |
+| 2026-12-11 | S7: b-signed BLS 프로토콜 복사(벡터 일치), 토큰 페이지 감정 인증서 브라우저 검증·변조 테스트, 신뢰 목록 내보내기 스크립트. S6: 감정 신청 API·화면(성공 경로는 b-signed B3 후 확인) |
+| 2026-12-11 | 사용자 브라우저 확인: A↔B SSO 진입, B 로그아웃, A 로그아웃 → B back-channel, 시크릿 창, Keycloak 세션 삭제 모두 통과 |

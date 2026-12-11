@@ -7,6 +7,7 @@ import { getTokenImage, getTokenName } from "@/lib/data/ipfs/tokenMetadata";
 import { tradeEventAddresses } from "@/lib/domain/account";
 import { primarySaleState } from "@/lib/domain/policy";
 import { totalRoyalty } from "@/lib/domain/tracklist";
+import { AppraisalSection } from "./_components/AppraisalSection";
 import { TokenAiSummary } from "./_components/TokenAiSummary";
 import { TokenHeader } from "./_components/TokenHeader";
 import { TokenTracklist } from "./_components/TokenTracklist";
@@ -53,6 +54,10 @@ async function TokenDetail({ params }: Pick<PageProps<"/tokens/[tokenId]">, "par
     ...listings.map((l) => l.seller),
     ...tradeEventAddresses(history.events),
   ]);
+  // 감정 인증서의 소유자 변경 안내용: 판매 등록 중(에스크로 보관)이면 진행 중인 거래의 판매자를 보유자로 본다
+  const holder = token.inEscrow
+    ? (listings.find((l) => l.status === "LISTED" || l.status === "LOCKED" || l.status === "DISPUTED")?.seller ?? null)
+    : token.owner;
   // 로열티 합계는 창작자 상생형일 때만 보인다
   const royalty = token.policy === "Royalty" ? totalRoyalty(history.events) : null;
 
@@ -73,6 +78,14 @@ async function TokenDetail({ params }: Pick<PageProps<"/tokens/[tokenId]">, "par
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">NFT 정보</h2>
         <TokenSummary token={token} accounts={accounts} primarySale={primarySaleState(token, listings)} />
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">공동 감정</h2>
+        {/* b-signed 조회가 느려도 나머지 내용은 먼저 보이도록 따로 기다린다 (D18) */}
+        <Suspense fallback={<p className="text-sm text-ink-soft">감정 인증서 불러오는 중…</p>}>
+          <AppraisalSection tokenId={token.tokenId} holder={holder} />
+        </Suspense>
       </section>
 
       <section className="flex flex-col gap-3">
