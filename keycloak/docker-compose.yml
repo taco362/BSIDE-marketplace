@@ -1,0 +1,23 @@
+# 시연용 Keycloak (docs/architecture.md 10.2)
+# 실행: keycloak/.env.example을 keycloak/.env로 복사해 값을 채운 뒤, 이 폴더에서 `docker compose up -d`
+# 개발 모드(start-dev): 내장 H2 DB를 쓴다. 컨테이너를 지우면(`down`) 연동한 지갑 등 데이터도 지워지고 다음 실행 때 realm을 다시 가져온다.
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.1
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?keycloak/.env에 KC_ADMIN_PASSWORD를 넣으세요}
+      # 브라우저와 두 사이트 서버가 모두 이 주소로 접속하므로 토큰 발급자(iss)가 하나로 고정된다
+      KC_HOSTNAME: http://localhost:8080
+      # realm-bside.json의 ${…} 자리표시자에 들어가는 값 (Keycloak이 가져올 때 환경 변수로 바꾼다)
+      KC_MARKET_CLIENT_SECRET: ${KC_MARKET_CLIENT_SECRET:?keycloak/.env에 KC_MARKET_CLIENT_SECRET를 넣으세요}
+      KC_APPRAISAL_CLIENT_SECRET: ${KC_APPRAISAL_CLIENT_SECRET:?keycloak/.env에 KC_APPRAISAL_CLIENT_SECRET를 넣으세요}
+      KC_DEMO_PASSWORD: ${KC_DEMO_PASSWORD:?keycloak/.env에 KC_DEMO_PASSWORD를 넣으세요}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./realm-bside.json:/opt/keycloak/data/import/realm-bside.json:ro
+    # back-channel logout: 컨테이너 안의 Keycloak이 호스트에서 실행 중인 두 사이트를 호출한다
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
