@@ -1,5 +1,27 @@
 {
-  "exportedAt": null,
-  "source": "b-signed GET /api/appraisers (아직 내보내지 않음)",
-  "appraisers": []
+  "exportedAt": "2026-12-11T06:04:20.259Z",
+  "source": "http://appraisal.localhost:3001/api/appraisers",
+  "appraisers": [
+    {
+      "appraiserId": "b1b88606-d94c-48c4-ab2f-db6827fb9f54",
+      "name": "감정사A 초판",
+      "publicKey": "96502983d03a54026e74c782b88fb4ef54e3c673630c02a64b0cab9902de3ecb1f1be1d66744b35b4cbdf27349e9282a",
+      "pop": "945ca19c34b34889ee9f93a24aad32451aa32a4808cab7ca9a247aacbfa76a717fd69a0e2facf44f882ad1a039c80a9506f42a57702c815ccd219a2ecf141eb116c23622c9b9f48be696409d0bb9226c48767be84818c394e65296468e511930",
+      "revokedAt": null
+    },
+    {
+      "appraiserId": "26ec3910-17d6-4bc7-a3b7-c007213d7ed0",
+      "name": "감정사B 프레싱",
+      "publicKey": "8405d25de421d1a5a2dacc5865da3fffccdd81b8c41fa12632f5700c67966804ad2508d46235126e419c44725deac1f5",
+      "pop": "b88a4576e64848bc38d8b5d4427d93fd5d0545c7f1af9ff5a54ca59d63acc1a3d6466e6abc5e8d3d235896568a490d420519f7a23c07cbd2f01b19d397c794f00fc00d916ac701e0ee43479a7ee8489826585aa7fc3449de6eb542b363e61fb0",
+      "revokedAt": null
+    },
+    {
+      "appraiserId": "6d1be4fe-4bca-47f2-b718-311f8f3405b9",
+      "name": "감정사C 커버",
+      "publicKey": "b53fb8a1b3c569256ff40566fffbfedf602f6f518c0b63753022318609ef128447bd9d9e65a38ed325d80d52c9d8ecb3",
+      "pop": "83f36ac41b1757a823ff998e6cc95090f12aab08686980bbad6fb562cb34ca705e91fa49637f99cd43d11bd8c187dd27036c8c6f1228f3ff90733bbc003c14d9c294b3497680bd99f0d54b80b4ac652b55f5d0c0b2c8aea16ae1fa66ebf65a02",
+      "revokedAt": null
+    }
+  ]
 }
