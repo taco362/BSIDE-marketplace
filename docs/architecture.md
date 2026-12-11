@@ -960,3 +960,83 @@ seed 인자 (환경 변수): `METADATA_URI`(필수, `ipfs://<CID>`), `CONDITION_
 - CID 점검: 시연에 사용하는 메타데이터·상태 기록 CID가 공개 게이트웨이에서 조회되는지 발행·등록 전에 확인
 - 로컬 Hardhat 노드와 MetaMask 계정 3개(관리자·아티스트 / 판매자 / 구매자)로 흐름 A·B 수동 시연
 - Sepolia 배포 후 같은 시나리오 반복
+
+## 10. SSO와 공동 감정 연동 (proposal.md D17·D18)
+
+사이트 B(b-signed)는 별도 저장소 `../b-signed`의 독립 서비스다. B 내부 구현과 A·B 공유 규약(서명 메시지 형식, 인증서 형식, 발급 조건, API)은 [site-b-brief.md](site-b-brief.md)를 기준으로 한다. 이 장은 사이트 A 쪽 구현과 Keycloak 구성을 다룬다.
+
+### 10.1 구성
+
+```
+                 ┌──────────── Keycloak (Docker, localhost:8080, realm bside) ────────────┐
+                 │  client bside-market (A)        client bside-appraisal (B)              │
+                 │  realm role: member / appraiser / appraisal-admin                       │
+                 │  user attribute wallet_address (사용자 수정 불가, A service account만 기록)│
+                 └───────▲───────────────┬─────────────────────▲───────────────┬──────────┘
+          OIDC code+PKCE │  back-channel │ logout     OIDC code+PKCE │  back-channel │ logout
+                         │               ▼                             │               ▼
+┌──────── 사이트 A market.localhost:3000 ───────┐   Bearer 토큰   ┌──── 사이트 B appraisal.localhost:3001 ────┐
+│ 기존 거래 화면 (지갑만, 로그인 불필요)          │ ─────────────▶ │ 감정 신청·감정사 서명·집계·인증서 발급     │
+│ 감정 화면: 로그인 + 지갑 연동 + 감정 신청       │  POST /api/requests │ SQLite                                   │
+│ 토큰 페이지: 인증서 조회 + 브라우저 BLS 검증     │ ◀───────────── │ 공개 API: 인증서·감정사 목록              │
+└──────────────────────────────────────────────┘  GET 인증서     └───────────────────────────────────────────┘
+```
+
+- 두 사이트는 호스트 이름을 나눈다(`market.localhost`, `appraisal.localhost`). 쿠키는 포트를 구분하지 않으므로, 같은 `localhost`면 로그인 쿠키가 섞여 SSO가 Keycloak 세션 덕분인지 보여줄 수 없다.
+- 역할 분리: Keycloak = 웹 로그인과 SSO, 지갑 = NFT 소유권과 트랜잭션 승인, BLS 키 = 감정사의 감정 결과 서명.
+- SSO와 감정은 로컬 시연 환경(Docker Keycloak)에서 동작한다. Vercel 시연 사이트(7.1)에는 적용하지 않는다.
+
+### 10.2 Keycloak 설정 (`keycloak/`)
+
+- `keycloak/docker-compose.yml`(Keycloak `start-dev`, realm 가져오기)과 `keycloak/realm-bside.json`을 커밋한다. client secret과 시연 계정 비밀번호는 시연용 값이며 운영에 쓰지 않는다.
+- Client `bside-market`, `bside-appraisal`: confidential, Standard Flow + PKCE(S256), redirect URI는 정확한 값만 등록, Back-Channel Logout URL(`http://host.docker.internal:<포트>/api/auth/backchannel-logout`, 세션 필수).
+- `bside-market`에 service account를 켜고 `realm-management`의 `view-users`, `manage-users`만 준다(지갑 연동 기록용).
+- User Profile: `wallet_address` 속성은 보기 `admin, user`, 수정 `admin`. unmanaged attribute는 끈다.
+- mapper:
+  - `wallet_address` → ID·Access 토큰 claim
+  - realm role → `realm_access.roles`(기본)
+  - A의 Access 토큰 `aud`에 `bside-appraisal`을 추가하는 audience mapper(B API 호출용)
+
+### 10.3 사이트 A 로그인과 세션
+
+| 파일 | 역할 |
+|---|---|
+| `lib/auth/config.ts` | OIDC 설정과 discovery (server-only) |
+| `lib/auth/session.ts` | 세션 쿠키 암호화·복호화 (`jose` JWE), 쿠키 이름 `bside_market_session`, 수명 30분 |
+| `lib/auth/guard.ts` | `getSession()`, `requireSession()`, `requireRole()`. 폐기된 `sid`면 세션 없음으로 처리 |
+| `lib/auth/revoked.ts` | back-channel로 받은 `sid` 폐기 목록 (서버 메모리) |
+| `app/api/auth/{login,callback,logout,backchannel-logout}/route.ts` | OIDC Authorization Code + PKCE, RP-initiated logout, back-channel logout |
+
+- 로그인: state·nonce·PKCE verifier를 단기 암호화 쿠키(10분)에 두고 콜백에서 확인한다. `returnTo`는 같은 사이트 상대 경로만 허용한다.
+- 로그아웃: 로컬 쿠키를 지우고 `end_session_endpoint`(`id_token_hint`, `post_logout_redirect_uri`)로 보낸다. Keycloak은 다른 client(B)에 back-channel logout을 보낸다.
+- back-channel logout: `logout_token`을 Keycloak JWKS로 검증하고(iss, aud, events, sid, nonce 없음), `sid`를 폐기 목록에 넣는다.
+- 한계: A는 DB가 없으므로 폐기 목록이 서버 메모리에 있다. 서버를 재시작하면 지워지므로 세션 수명(30분)으로 피해를 제한한다.
+- 권한 확인은 Route Handler와 보호 페이지에서 서버가 한다. 메뉴 표시는 편의 기능이다.
+
+### 10.4 지갑 연동 (D17)
+
+| 파일 | 역할 |
+|---|---|
+| `lib/domain/walletLink.ts` | 연동 서명 문장(결정적), nonce·유효기간 상수 |
+| `lib/auth/walletLink.ts` | nonce 발급·1회 사용 기록, 서명 확인 (server-only) |
+| `lib/keycloak/admin.ts` | service account 토큰, 속성 검색·기록 (server-only) |
+| `app/api/account/wallet-link/nonce/route.ts`, `app/api/account/wallet-link/route.ts` | nonce 발급, 연동 확인·기록 (`member` 필요) |
+
+- nonce: 128비트 난수를 만들어 sub·만료(5분)와 함께 암호화 쿠키에 둔다. 사용하면 쿠키를 지우고, 사용한 nonce는 만료 시각까지 서버 메모리에 기록해 재사용을 막는다.
+- 확인 순서:
+  1. 세션 sub = nonce 쿠키 sub
+  2. nonce가 일치하고 만료 전
+  3. 미사용 nonce
+  4. `verifyMessage` 결과가 요청한 지갑과 같음
+  5. 다른 계정에 같은 지갑이 연동되어 있지 않음
+  6. 통과하면 Admin API로 `wallet_address`를 기록하고, 세션을 다시 받도록 재로그인으로 보낸다(SSO라 화면 입력 없음)
+- 기존 거래 기능은 연동과 관계없다. 감정 화면에서 MetaMask 현재 계정이 연동 지갑과 다르면 안내만 한다.
+
+### 10.5 감정 신청과 인증서 검증
+
+- 감정 신청: A 서버가 세션의 사용자 Access 토큰으로 B `POST /api/requests`를 호출한다. 소유 확인은 B가 체인을 직접 조회해 다시 한다.
+- 인증서 조회: 토큰 페이지 서버가 B `GET /api/certificates`로 가져와 클라이언트 컴포넌트에 넘긴다. B가 응답하지 않으면 그 영역에만 안내를 표시한다(토큰 페이지의 다른 내용은 그대로).
+- 검증: 브라우저에서 B와 같은 `lib/appraisal-protocol/`(B 저장소에서 복사, 테스트 벡터로 일치 확인)의 `verifyCertificate`를 실행한다. 신뢰 감정사 목록은 A가 고정한 `lib/appraisal/trustedAppraisers.json`을 쓰고, 인증서 안의 공개키는 신뢰하지 않는다.
+- 추가로 인증서의 chainId·컨트랙트가 `DEPLOYMENT`와 같은지, tokenId가 지금 페이지의 토큰인지 확인한다.
+- 변조 테스트: 화면에 있는 사본의 결과 한 글자를 바꿔 다시 검증하고 실패를 보인다(저장된 데이터는 바꾸지 않음).
+- 고지: 인증서는 감정 결과의 출처와 무결성만 보장하며 실물의 진품 여부를 보장하지 않는다. 감정 이후 소유자가 바뀌었으면 함께 안내한다.

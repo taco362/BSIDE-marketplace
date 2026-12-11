@@ -8,7 +8,7 @@
 
 - **단계**: Phase 1 완료 (7단계 Sepolia 배포·시연 확인, 2026-11-27). Phase 2 완료 (업로드 U1~U4, 판매자 환불·분쟁 제기 R1, 분쟁 중재 R2, 분쟁 사유 기록 R2b, 예외 상황 테스트 R3, 2026-11-28). AI 보조 기능 A1~A3 완료 (D14)
 - **최근 완료**: 디자인 개선 "B면 크레딧" D-1~D-4, 한정판 에디션 E1·E2 (D16), Sepolia 재배포 (2026-11-29, `main` 병합)
-- **다음 작업**: Vercel 시연 사이트 확인, 시연 데이터 준비. 그 후 Phase 3 범위 결정
+- **진행 중**: 암호학 과제 SSO·공동 감정 (D17·D18, 브랜치 `feature/sso-appraisal`, 아래 "SSO와 공동 감정")
 - **시연 주소**: https://bside-marketplace.vercel.app (Sepolia)
 - **저장소 상태**: `contracts/` Hardhat 3 프로젝트 (컨트랙트 2종, 배포·발행 스크립트) + `lib/contracts/` (ABI, 로컬 배포 정보) + 프론트 조회 화면 (목록, 거래 상세, 토큰 이력)과 지갑 연결 + 거래 화면 (관리자, 발행, 판매 등록, 구매·수령 승인·정산 청구·등록 취소, 내 거래·출금)
 
@@ -650,6 +650,49 @@
 - 아티스트는 배포 때 등록하지 않았다 (관리자 화면에서 등록)
 - 이전 컨트랙트(Phase 1 7단계)의 NFT·거래는 새 화면에 나오지 않는다 (체인에는 남아 있음). 시연 데이터는 새로 만든다
 
+## SSO와 공동 감정 (D17·D18, 브랜치 `feature/sso-appraisal`)
+
+암호학 기말 과제(제출 기한 2026-12-13 23:59): Keycloak SSO와 BLS12-381 집계 서명. 사이트 B(b-signed)는 별도 저장소 `../b-signed`에서 다른 Claude Code 세션이 만든다(지시문 [site-b-brief.md](site-b-brief.md)). 이 저장소는 사이트 A 쪽과 Keycloak 설정을 맡는다. 컨트랙트는 바꾸지 않는다.
+
+| 단계 | 작업 | 상태 |
+|---|---|---|
+| S0 | 정책 D17·D18, architecture.md 10장, 사이트 B 지시문 | ☑ 완료 |
+| S2 | Keycloak compose·realm 설정 (클라이언트 2개, 역할 3개, wallet_address 수정 차단, mapper, back-channel URL, 시연 계정 5개) | ☑ 완료 (Keycloak 실행·realm 가져오기 확인) |
+| S3 | 사이트 A 로그인·로그아웃·back-channel logout·서버 권한 확인, 헤더 로그인 표시, `/appraisal` 화면 | ◐ HTTP 흐름 확인 완료. 브라우저 화면 확인은 사용자 |
+| S4 | 계정-지갑 연동 (일회용 nonce·5분·목적 포함 서명, Keycloak Admin API 기록) | ◐ HTTP 흐름 확인 완료(테스트 지갑). MetaMask 연동은 사용자 화면 확인 |
+| S6 | 감정 신청 (A → B API) | ☐ 사이트 B API 준비 후 |
+| S7 | 토큰 페이지 감정 인증서 조회·브라우저 BLS 검증·변조 테스트 | ☐ 사이트 B `lib/appraisal-protocol/` 준비 후 |
+| 확인 | 로그아웃 확인표 (architecture.md 10.3), 시연 시나리오 1~12 | ☐ |
+
+### S0·S2~S4 (2026-12-11)
+
+- 정책: proposal.md 3장(감정 기능만 로그인), 6장(Phase 2 추가), D17(로그인·역할·지갑 연동 규칙), D18(공동 감정 인증서 발급 조건)
+- Keycloak: `keycloak/docker-compose.yml`(26.8.1, start-dev, realm 가져오기), `keycloak/realm-bside.json`. 비밀값은 `${…}` 자리표시자로 두고 `keycloak/.env`(커밋 안 함)에서 읽는다
+- 로그인: `openid-client` 6.9.1 + `jose` 6.2.18. Authorization Code + PKCE, state·nonce 확인, 암호화 HttpOnly 쿠키 2개(세션, Access 토큰) 30분, RP-initiated logout(POST), back-channel logout 수신(서명·iss·aud·events·sid 확인 후 서버 메모리 폐기 목록)
+- 권한: `lib/auth/guard.ts`의 `requireRole`. 지갑 연동 API는 `member` 역할 필요
+- 지갑 연동: nonce 128비트, 계정·지갑·유효기간을 암호화 쿠키에 저장, 사용한 nonce는 서버 메모리에 기록. 같은 지갑이 다른 계정에 연동되어 있으면 409. 연동 후 다시 로그인해 토큰에 지갑 주소를 반영
+- 기존 화면 변경: 헤더에 로그인 메뉴(Suspense 안), 메뉴에 "공동 감정" 추가. 거래 화면은 바꾸지 않았다
+
+테스트 결과:
+- `npm test`: 148건 통과 (로그인 도메인 함수 6건, 지갑 연동 문장 5건 추가)
+- `tsc --noEmit`, `npm run lint`, `npm run build`, `npm run check:secrets` 통과 (점검 대상에 `KEYCLOAK_CLIENT_SECRET`, `SESSION_SECRET` 추가)
+
+실제 동작 확인 (2026-12-11, Keycloak 26.8.1 + `next dev`, 쿠키 저장소가 있는 HTTP 클라이언트로 리다이렉트를 따라가며 Keycloak 로그인 폼 제출, 33항목 모두 통과):
+- 로그인: Keycloak 인가 주소로 이동(PKCE S256·state·nonce·등록된 redirect_uri), 로그인 폼 제출 → 콜백 → `/appraisal`, 세션 쿠키 2개
+- 권한: 로그인 없이 nonce API → 401, `/appraisal` → 로그인으로 이동
+- 지갑 연동: 다른 지갑 서명 거부, 확인을 시도한 nonce 재사용 거부, 올바른 서명 성공, 같은 서명 재전송 거부, Keycloak `wallet_address` 기록 확인, 같은 지갑을 다른 계정이 연동하면 409
+- SSO: 두 번째 로그인은 로그인 화면 없이 콜백, 같은 sid, 토큰에 연동 지갑 반영
+- 로그아웃: end_session으로 이동(id_token_hint), 로컬 쿠키 삭제, Keycloak이 A 홈으로 돌려보냄, 이후 로그인하면 로그인 화면이 다시 나옴. 새 브라우저도 로그인 화면
+- back-channel: Keycloak 관리 API로 세션을 끝내면 Keycloak 컨테이너가 `host.docker.internal:3000`으로 logout_token을 보내고(서버 로그 확인), 같은 쿠키로 `/appraisal`에 들어가면 로그인으로 이동. Keycloak 세션 0개
+- 로그아웃 상태에서 기존 화면(`/`, `/my`, `/mint`, `/admin`, `/tokens/1`) 200
+- 고친 점: realm 가져오기의 자리표시자는 `${env.X}`가 아니라 `${X}` 형식이다(처음 형식은 글자 그대로 저장되어 client secret이 맞지 않았음)
+
+미완성·확인 필요 (숨기지 않음):
+- 실제 브라우저 화면과 MetaMask 서명 창은 사용자가 확인해야 한다. 확인 중 member1에 테스트용 무작위 지갑을 연동해 두었으므로, MetaMask로 다시 연동하면 덮어쓴다
+- 사이트 B(`b-signed`)가 없어 A↔B SSO 이동과 B에서 시작한 로그아웃은 아직 확인하지 못했다
+- 사이트 A는 DB가 없어 back-channel 폐기 목록과 사용한 nonce가 서버 메모리에 있다. 서버를 재시작하면 지워진다(세션 수명 30분으로 피해 제한)
+- SSO는 로컬 시연 환경 전용이다. Vercel 시연 사이트에는 Keycloak 설정을 넣지 않는다
+
 ## Phase 3 — 확장 기능
 
 | 작업 | 상태 |
@@ -715,3 +758,5 @@
 | 2026-11-29 | D16에 에디션 최초 판매글 추가(가장 앞 번호 자동, 1회 1개, 환불 번호 재판매). E2: 에스크로 판매글 열기·구매·닫기, 판매글 화면 |
 | 2026-11-29 | E2 보완: 판매글 화면에서 수령 승인·정산 청구·환불, 일괄 정산 `claimAfterTimeoutBatch` 추가 |
 | 2026-11-29 | Sepolia 재배포(에디션 컨트랙트), 화면 확인 후 `feature/design-system`·`feature/edition`을 `main`에 병합 |
+| 2026-12-11 | 암호학 과제용 SSO·공동 감정 시작(브랜치 `feature/sso-appraisal`). D17·D18 추가, architecture.md 10장, 사이트 B 지시문. Keycloak 설정 파일, 사이트 A 로그인·로그아웃·back-channel·권한 확인·지갑 연동 구현 (Keycloak 실제 확인 전) |
+| 2026-12-11 | Keycloak 실행 확인, 사이트 A 로그인·지갑 연동·SSO 재로그인·로그아웃·back-channel logout HTTP 흐름 33항목 통과. realm 자리표시자 형식 수정(`${X}`). 사이트 B 이름을 `b-signed`로 변경 |
