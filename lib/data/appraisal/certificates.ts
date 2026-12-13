@@ -6,7 +6,7 @@ import "server-only";
  * b-signed가 꺼져 있거나 느려도 토큰 페이지의 다른 내용은 그대로 보이도록, 실패하면 안내 상태를 돌려준다.
  */
 import type { Certificate } from "@/lib/appraisal-protocol";
-import { getAppraisalOrigin } from "@/lib/config/appraisal";
+import { getAppraisalServerOrigin } from "@/lib/config/appraisal";
 import { DEPLOYMENT } from "@/lib/contracts";
 
 export type CertificateLookup =
@@ -22,7 +22,7 @@ export async function getCertificatesForToken(tokenId: number): Promise<Certific
     tokenId: String(tokenId),
   });
   try {
-    const response = await fetch(`${getAppraisalOrigin()}/api/certificates?${query}`, {
+    const response = await fetch(`${getAppraisalServerOrigin()}/api/certificates?${query}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

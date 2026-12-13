@@ -5,7 +5,7 @@ import "server-only";
  * 로그인한 사용자의 Access 토큰(aud에 bside-appraisal 포함)을 Bearer로 보낸다.
  * b-signed는 토큰과 체인 소유자를 직접 다시 확인한다(A를 믿지 않음).
  */
-import { getAppraisalOrigin } from "@/lib/config/appraisal";
+import { getAppraisalOrigin, getAppraisalServerOrigin } from "@/lib/config/appraisal";
 import { DEPLOYMENT } from "@/lib/contracts";
 
 export class AppraisalRequestError extends Error {
@@ -27,7 +27,7 @@ export interface CreatedAppraisalRequest {
 export async function createAppraisalRequest(accessToken: string, tokenId: number): Promise<CreatedAppraisalRequest> {
   let response: Response;
   try {
-    response = await fetch(`${getAppraisalOrigin()}/api/requests`, {
+    response = await fetch(`${getAppraisalServerOrigin()}/api/requests`, {
       method: "POST",
       headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
       body: JSON.stringify({
